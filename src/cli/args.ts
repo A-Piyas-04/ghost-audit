@@ -3,6 +3,9 @@ export interface Args {
   get(name: string): string | undefined
   has(name: string): boolean
 }
+/** Flags that never take a value, so "--json a b" keeps a and b positional. */
+export const BOOLEAN_FLAGS = new Set(['json', 'replace', 'force', 'reverse-order', 'no-step-summary', 'no-open', 'help', 'dry-run', 'verbose'])
+
 export function parseArgs(argv: string[]): Args {
   const flags = new Map<string, string | true>()
   for (let i = 0; i < argv.length; i++) {
@@ -10,7 +13,7 @@ export function parseArgs(argv: string[]): Args {
     if (!a.startsWith('--')) continue
     const [k, inline] = a.slice(2).split('=', 2)
     if (inline !== undefined) flags.set(k, inline)
-    else if (argv[i + 1] && !argv[i + 1].startsWith('--')) flags.set(k, argv[++i])
+    else if (!BOOLEAN_FLAGS.has(k) && argv[i + 1] && !argv[i + 1].startsWith('--')) flags.set(k, argv[++i])
     else flags.set(k, true)
   }
   return {

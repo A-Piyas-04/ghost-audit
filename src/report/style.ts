@@ -125,4 +125,19 @@ dialog#lightbox form{display:flex;justify-content:flex-end}
   .summary{font-size:16px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.findings-block{margin-bottom:24px}
+.findings{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.finding{border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;background:var(--panel);min-width:0}
+.finding.suppressed{opacity:.7;border-style:dashed}
+.f-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
+.rule{font-weight:700}
+.sev{border-radius:999px;padding:1px 8px;border:1px solid var(--line);font-weight:600}
+.sev-critical,.sev-high{background:var(--rust-soft);color:var(--rust);border-color:#E7B9AA}
+.sev-medium{background:var(--ochre-soft);color:var(--ochre);border-color:#E2C677}
+.sev-low,.sev-info{background:#EEF1EF;color:var(--ink)}
+.conf,.assert{color:var(--muted)}
+.f-title{margin:8px 0 4px;overflow-wrap:anywhere}
+.f-expl{margin:0 0 8px;max-width:80ch}
+.finding details summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--teal)}
 `

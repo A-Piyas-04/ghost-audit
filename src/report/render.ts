@@ -1,6 +1,6 @@
 // Offline HTML report. Depends only on the report model; every app-derived
 // string passes through esc(). No network access, no fetch of local JSON.
-import { HEADLINE_VERDICTS, type AttemptRecord, type ControlResult, type ReportModel, type SensorStatus, type Verdict } from '../model.ts'
+import { HEADLINE_VERDICTS, type AttemptRecord, type ControlResult, type Finding, type ReportModel, type SensorStatus, type Verdict } from '../model.ts'
 import { REPORT_CSS } from './style.ts'
 import { REPORT_JS } from './client.ts'
 
@@ -142,6 +142,7 @@ ${tl}
 <div><dt>Dialogs</dt><dd>${d ? `${esc(d.dialogsBefore ?? 'Unavailable')} → ${esc(d.dialogsAfter ?? 'Unavailable')}` : '<span class="muted">Unavailable</span>'}</dd></div>
 <div><dt>Stored fields</dt><dd>${renderList(deltas)}</dd></div>
 </dl>
+${renderSignals(a)}
 <dl class="counts">${countCell('Requests', a.counts.requests)}${countCell('Failed requests', a.counts.failedRequests)}${countCell('Page exceptions', a.counts.pageErrors)}${countCell('Console errors', a.counts.consoleErrors)}${countCell('DOM change batches', a.counts.domChanges)}${countCell('Field deltas', a.counts.fieldDeltas)}</dl>
 <details class="reset"><summary>Reset evidence</summary>${
     a.reset
@@ -187,6 +188,53 @@ ${r.attempts.length ? `<div class="tabs" role="tablist" aria-label="Attempts">${
 </article>`
 }
 
+const SEV_CLASS: Record<string, string> = { critical: 'sev-critical', high: 'sev-high', medium: 'sev-medium', low: 'sev-low', info: 'sev-info' }
+
+function renderFinding(f: Finding): string {
+  return `<li class="finding${f.suppressed ? ' suppressed' : ''}" data-rule="${esc(f.ruleId)}" data-fingerprint="${esc(f.fingerprint)}">
+<div class="f-top"><span class="rule mono">${esc(f.ruleId)}</span><span class="sev ${SEV_CLASS[f.severity] ?? ''}">${esc(f.severity)}</span><span class="conf">confidence ${esc(f.confidence)}</span><span class="assert">${esc(f.assertion)}</span>${f.suppressed ? '<span class="sev sev-info">suppressed</span>' : ''}</div>
+<p class="f-title"><strong>${esc(f.title)}</strong> · <a href="#${esc(f.controlId)}" data-id="${esc(f.controlId)}">${esc(f.controlLabel)}</a> <span class="mono small muted">${esc(f.route)}${f.source ? ` · ${esc(f.source.file)}:${esc(f.source.line)}` : ''}</span></p>
+<p class="f-expl">${esc(f.explanation)}</p>
+${f.related.length ? `<p class="small muted">Related signals on this control: ${f.related.map(r => `${esc(r.ruleId)} ${esc(r.title)}`).join('; ')}</p>` : ''}
+<details><summary>Evidence, limitations and repair</summary>
+<dl class="kv">
+<div><dt>Evidence</dt><dd>${renderList(f.evidence.map(e => `${e.attempt !== undefined ? `attempt ${e.attempt} · ` : ''}${e.kind}${e.t !== undefined ? ` at +${e.t} ms` : ''}: ${e.note}`))}</dd></div>
+<div><dt>Limitations</dt><dd>${renderList(f.limitations)}</dd></div>
+<div><dt>Repair hint</dt><dd>${esc(f.repair)}</dd></div>
+<div><dt>Fingerprint</dt><dd class="mono">${esc(f.fingerprint)}${f.fingerprintCollision ? ' (collision: shared with another control)' : ''} · rule v${esc(f.ruleVersion)} · key ${esc(f.controlKeyDurability)}</dd></div>
+${f.suppressed ? `<div><dt>Suppressed</dt><dd>${esc(f.suppressed.reason)} · owner ${esc(f.suppressed.owner)} · expires ${esc(f.suppressed.expires)}</dd></div>` : ''}
+</dl></details></li>`
+}
+
+function renderFindings(report: ReportModel): string {
+  const active = report.findings.filter(f => !f.suppressed)
+  const supp = report.findings.length - active.length
+  if (!report.findings.length) {
+    return `<section class="block findings-block" id="rule-findings"><h3>Rule findings (0)</h3><p class="muted">${report.run.scanMode === 'static' ? 'Static mode produces advisories, not findings.' : 'No rule fired on the tested controls. This does not mean every feature works.'}</p></section>`
+  }
+  return `<section class="block findings-block" id="rule-findings"><h3>Rule findings (${active.length}${supp ? `, ${supp} suppressed` : ''})</h3>
+<p class="fine">One primary finding per control; other signals on the same control are listed as related. Findings are separate from verdicts.</p>
+<ul class="findings">${report.findings.map(renderFinding).join('')}</ul></section>`
+}
+
+function renderAdvisories(report: ReportModel): string {
+  if (!report.advisories.length) return ''
+  return `<section class="block foot" id="advisories"><h3>Static advisories (${report.advisories.length})</h3>
+<p class="fine">Read from source only. Nothing here was clicked or observed; advisories are not findings.</p>
+<ul class="excl">${report.advisories.map(a => `<li><span class="excl-label">${esc(a.label ?? a.testId ?? a.role ?? 'control')}</span><span class="mono small">${esc(a.file)}:${esc(a.line)}</span><span class="excl-reason">${esc(a.kind)}</span><span class="small muted">${esc(a.reason)}</span></li>`).join('')}</ul></section>`
+}
+
+function renderSignals(a: AttemptRecord): string {
+  const rows: string[] = []
+  if (a.notifications?.length) rows.push(`<div><dt>Notifications</dt><dd>${renderList(a.notifications.map(n => `+${n.t} ms ${n.tone}: “${n.text}” (${n.source})`))}</dd></div>`)
+  if (a.busy) rows.push(`<div><dt>Busy indicators</dt><dd>before ${esc(a.busy.before ?? '?')} · at ${esc(a.busy.deadlineMs)} ms ${esc(a.busy.atDeadline ?? '?')} · end ${esc(a.busy.after ?? '?')}</dd></div>`)
+  if (a.requests?.length) rows.push(`<div><dt>Requests</dt><dd>${renderList(a.requests.filter(r => r.phase !== 'baseline').slice(0, 12).map(r => `+${r.t} ms ${r.method} ${r.path} → ${r.status ?? r.outcome} (${r.relevance}${r.retryOf !== undefined ? ', retry' : ''})`), 'None after the click')}</dd></div>`)
+  if (a.clipboardWrites) rows.push(`<div><dt>Clipboard</dt><dd>${esc(a.clipboardWrites)} write event(s); content not recorded</dd></div>`)
+  if (a.expectationChecks?.length) rows.push(`<div><dt>Expectations</dt><dd>${renderList(a.expectationChecks.map(c => `${c.expectationId} ${c.kind}: ${c.outcome} (${c.detail})`))}</dd></div>`)
+  if (a.setup) rows.push(`<div><dt>Prerequisites</dt><dd>${esc(a.setup.detail)}</dd></div>`)
+  return rows.length ? `<h4>Signals</h4><dl class="kv">${rows.join('')}</dl>` : ''
+}
+
 function renderExclusions(report: ReportModel): string {
   if (!report.exclusions.length) return '<p class="muted">No controls were skipped.</p>'
   return `<ul class="excl">${report.exclusions
@@ -220,10 +268,10 @@ export function renderReport(report: ReportModel): string {
 <a class="skip" href="#results">Skip to results</a>
 <header class="top"><div class="wrap">
 <div class="brandline"><span class="brand">GhostAudit</span><span class="project">${esc(report.run.project)}</span>
-<span class="fixture-badge" title="Run against an opted-in disposable fixture with seeded data">Fixture · ${esc(report.run.adapter)}</span>
+<span class="fixture-badge" title="Scan mode and isolation level for this run">${esc(report.run.scanMode)} scan · isolation ${esc(report.run.isolation)}${report.run.scanMode === 'deep' ? ` · fixture ${esc(report.run.adapter)}` : ''}</span>
 <span class="muted small">${esc(fmtTime(report.run.startedAt))} · ${esc(Math.round(report.run.durationMs / 1000))} s · run ${esc(report.run.runId)}</span>
 <a class="btn json" href="report.json" download>Download JSON</a></div>
-<p class="summary">${esc(summarySentence(report))}</p>
+<p class="summary">${esc(summarySentence(report))}${report.findings.length ? ` ${esc(plural(report.findings.filter(f => !f.suppressed).length, 'rule finding'))}.` : ''}</p>
 <dl class="stats">
 <div><dt>Tested / discovered</dt><dd>${esc(c.tested)} / ${esc(c.discovered)}</dd></div>
 <div><dt>Attempts</dt><dd>${esc(c.attempts)}</dd></div>
@@ -233,6 +281,8 @@ export function renderReport(report: ReportModel): string {
 </dl></div></header>
 <main class="wrap" id="results">
 ${partial ? `<div class="callout callout-warn persistent" role="alert"><strong>Partial run.</strong> ${esc(report.run.partialReason ?? 'The scan stopped early.')} Coverage below is incomplete; untested controls are not evidence of anything.</div>` : ''}
+${report.warnings.length ? `<div class="callout callout-warn"><strong>Warnings</strong>${renderList(report.warnings)}</div>` : ''}
+${report.run.scanMode === 'static' ? '' : renderFindings(report)}
 ${emptyMain}
 ${zero ? '' : `<div class="workspace">
 <nav class="list-pane" aria-label="Results">
@@ -248,12 +298,15 @@ ${counts.findings === 0 ? '<p class="clean small">No flagged interactions in thi
 </nav>
 <div class="detail-pane">${sorted.map(r => renderDetail(r, report)).join('')}</div>
 </div>`}
+${renderAdvisories(report)}
 <section class="block foot"><h3>Skipped controls (${esc(report.exclusions.length)})</h3>${renderExclusions(report)}</section>
 <section class="block foot"><h3>Run details</h3>
 <dl class="kv">
 <div><dt>Origin</dt><dd class="mono">${esc(report.run.origin)}</dd></div>
 <div><dt>Routes</dt><dd class="mono">${esc(report.run.routes.join(', '))}</dd></div>
-<div><dt>Mode</dt><dd>${esc(report.run.mode)} · adapter ${esc(report.run.adapter)}</dd></div>
+<div><dt>Mode</dt><dd>${esc(report.run.scanMode)} scan · isolation ${esc(report.run.isolation)} · safety ${esc(report.run.mode ?? 'none')} · adapter ${esc(report.run.adapter)}</dd></div>
+<div><dt>Versions</dt><dd>scanner ${esc(report.run.scannerVersion)} · fingerprints ${esc(report.run.fingerprintVersion)} · rules ${esc(Object.entries(report.run.ruleVersions).map(([k, v]) => `${k}@${v}`).join(' '))}</dd></div>
+${report.run.git ? `<div><dt>Git</dt><dd class="mono">${esc(report.run.git.branch ?? 'detached')} @ ${esc((report.run.git.revision ?? '').slice(0, 12))}${report.run.git.dirty ? ' (dirty)' : ''}</dd></div>` : ''}
 <div><dt>Handshake</dt><dd>${report.run.handshake.ok ? 'ok' : 'failed'}: ${esc(report.run.handshake.detail)}</dd></div>
 <div><dt>Probe order</dt><dd>${esc(report.run.order)}</dd></div>
 <div><dt>Timing</dt><dd>baseline ${esc(report.run.timing.baselineMs)} ms · window ${esc(report.run.timing.windowMs)} ms · click timeout ${esc(report.run.timing.actionTimeoutMs)} ms · attempt cap ${esc(report.run.timing.attemptCapMs)} ms · silent repeats ${esc(report.run.timing.repeatSilent)}</dd></div>

@@ -78,7 +78,7 @@ export interface GhostConfig {
   interactions: { allow: string[] } | null
   explore: { depth: number; maxControlsPerRoute: number; budgetMs: number }
   forms: FormJourney[]
-  policy: { failOn: 'none' | 'findings' | 'new-findings'; minSeverity: Severity; minConfidence: Confidence }
+  policy: { failOn: 'none' | 'findings' | 'new-findings'; minSeverity: Severity; minConfidence: Confidence; maxFindings: number }
   formats: OutputFormat[]
   suppressions: Suppression[]
   loadingDeadlineMs: number
@@ -286,13 +286,14 @@ export function parseConfig(raw: unknown, baseDir: string, opts: ParseOptions = 
     budgetMs: num(ex.budgetMs, 10 * 60_000, 10_000, 3_600_000, 'explore.budgetMs'),
   }
 
-  const pol = obj(c.policy, 'policy', ['failOn', 'minSeverity', 'minConfidence'])
+  const pol = obj(c.policy, 'policy', ['failOn', 'minSeverity', 'minConfidence', 'maxFindings'])
   const failOn = (pol.failOn ?? 'none') as GhostConfig['policy']['failOn']
   if (!['none', 'findings', 'new-findings'].includes(failOn)) throw new InfraError('policy.failOn must be none, findings or new-findings')
   const minSeverity = (pol.minSeverity ?? 'info') as Severity
   if (!SEVERITY_ORDER.includes(minSeverity)) throw new InfraError(`policy.minSeverity must be one of ${SEVERITY_ORDER.join(', ')}`)
   const minConfidence = (pol.minConfidence ?? 'low') as Confidence
   if (!CONFIDENCE_ORDER.includes(minConfidence)) throw new InfraError(`policy.minConfidence must be one of ${CONFIDENCE_ORDER.join(', ')}`)
+  const maxFindings = num(pol.maxFindings, 0, 0, 10_000, 'policy.maxFindings')
 
   const formats = (c.formats === undefined ? ['json', 'html'] : strList(c.formats, 'formats')) as OutputFormat[]
   for (const f of formats) if (!['json', 'html', 'md', 'sarif'].includes(f)) throw new InfraError(`unknown format ${f}; use json, html, md or sarif`)
@@ -342,7 +343,7 @@ export function parseConfig(raw: unknown, baseDir: string, opts: ParseOptions = 
     interactions,
     explore,
     forms: parseForms(c.forms),
-    policy: { failOn, minSeverity, minConfidence },
+    policy: { failOn, minSeverity, minConfidence, maxFindings },
     formats,
     suppressions: parseSuppressions(c.suppressions, baseDir),
     loadingDeadlineMs: num(c.loadingDeadlineMs, windowMs, 100, 15000, 'loadingDeadlineMs'),
