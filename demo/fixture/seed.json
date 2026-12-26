@@ -1,0 +1,23 @@
+{
+  "fixture": "ghostaudit-demo-board",
+  "storage": "fixture-json",
+  "seedVersion": 1,
+  "revision": 0,
+  "project": {
+    "id": "P-7",
+    "name": "Harbor Clinic Portal",
+    "milestone": "Patient intake beta",
+    "owner": "Demo Lead (seeded)"
+  },
+  "focusTaskId": "T-104",
+  "tasks": [
+    { "id": "T-101", "title": "Map intake form fields to the record schema", "assignee": "Rin O.", "status": "done", "priority": "high", "due": "2027-01-08", "estimate": 3, "description": "Field map reviewed with the records team. Signed-off copy is attached to the milestone." },
+    { "id": "T-102", "title": "Draft consent copy for the reminder emails", "assignee": "Sam K.", "status": "review", "priority": "medium", "due": "2027-01-11", "estimate": 2, "description": "Legal asked for plain-language wording and an explicit opt-out line." },
+    { "id": "T-103", "title": "Add appointment reminder schedule", "assignee": "Ade B.", "status": "in_progress", "priority": "high", "due": "2027-01-13", "estimate": 5, "description": "Reminders at 48h and 2h before the slot. Quiet hours respected." },
+    { "id": "T-104", "title": "Accessibility pass on the intake wizard", "assignee": "Mina T.", "status": "in_progress", "priority": "high", "due": "2027-01-14", "estimate": 3, "description": "Keyboard order, error summaries and focus return after validation. Screen reader notes in the linked checklist." },
+    { "id": "T-105", "title": "Load-test the slot search endpoint", "assignee": "Jo P.", "status": "todo", "priority": "medium", "due": "2027-01-18", "estimate": 2, "description": "Target 200 concurrent searches against the seeded clinic calendar." },
+    { "id": "T-106", "title": "Write rollback notes for the beta flag", "assignee": "Rin O.", "status": "todo", "priority": "low", "due": "2027-01-20", "estimate": 1, "description": "Document how to disable the intake beta for one clinic without a deploy." }
+  ],
+  "preferences": { "emailDigest": false, "digestDay": "monday" },
+  "sync": { "lastSyncedAt": null, "syncedCount": 0 }
+}

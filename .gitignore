@@ -1,0 +1,35 @@
+# Dependencies
+node_modules/
+
+# Next.js build output (any distDir) and generated types
+.next/
+.next-*/
+demo/next-env.d.ts
+*.tsbuildinfo
+
+# GhostAudit generated output: fixture build copies, sessions, run artifacts
+.ghost/
+artifacts/
+verify-artifacts/
+test-results/
+playwright-report/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local.json
+.claude/settings.local.json
+
+# Logs and temp files
+*.log
+npm-debug.log*
+*.tmp
+
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/*
+!.vscode/extensions.json
+.idea/
