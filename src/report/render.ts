@@ -1,0 +1,271 @@
+// Offline HTML report. Depends only on the report model; every app-derived
+// string passes through esc(). No network access, no fetch of local JSON.
+import { HEADLINE_VERDICTS, type AttemptRecord, type ControlResult, type ReportModel, type SensorStatus, type Verdict } from '../model.ts'
+import { REPORT_CSS } from './style.ts'
+import { REPORT_JS } from './client.ts'
+
+export function esc(v: unknown): string {
+  return String(v ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export const VERDICT_LABEL: Record<Verdict, string> = {
+  POSSIBLE_RUNTIME_GAP: 'Possible runtime gap',
+  ERROR_OBSERVED: 'Error observed',
+  LIKELY_INERT: 'Likely inert',
+  REVIEW: 'Review',
+  INCONCLUSIVE: 'Inconclusive',
+  EFFECT_OBSERVED: 'Effect observed',
+}
+const VERDICT_CLASS: Record<Verdict, string> = {
+  POSSIBLE_RUNTIME_GAP: 'v-gap',
+  ERROR_OBSERVED: 'v-error',
+  LIKELY_INERT: 'v-inert',
+  REVIEW: 'v-review',
+  INCONCLUSIVE: 'v-inconclusive',
+  EFFECT_OBSERVED: 'v-effect',
+}
+const PRIORITY: Verdict[] = ['POSSIBLE_RUNTIME_GAP', 'ERROR_OBSERVED', 'LIKELY_INERT', 'REVIEW', 'INCONCLUSIVE', 'EFFECT_OBSERVED']
+const SENSOR_LABEL: Record<keyof SensorStatus, string> = {
+  network: 'Network',
+  console: 'Console errors',
+  pageErrors: 'Page exceptions',
+  dialogs: 'Dialogs',
+  downloads: 'Downloads',
+  popups: 'Popups',
+  dom: 'DOM changes',
+  storage: 'Stored data',
+  screenshots: 'Screenshots',
+}
+
+const group = (v: Verdict) => (HEADLINE_VERDICTS.includes(v) ? 'findings' : v === 'REVIEW' || v === 'INCONCLUSIVE' ? 'review' : 'other')
+const plural = (n: number, w: string, p = w + 's') => `${n} ${n === 1 ? w : p}`
+
+function badge(v: Verdict): string {
+  return `<span class="badge ${VERDICT_CLASS[v]}">${esc(VERDICT_LABEL[v])}</span>`
+}
+
+export function summarySentence(r: ReportModel): string {
+  const tested = r.coverage.tested
+  if (tested === 0) return 'No controls tested.'
+  const parts = HEADLINE_VERDICTS.filter(v => r.counts[v] > 0).map(v => `${r.counts[v]} ${VERDICT_LABEL[v].toLowerCase()}`)
+  const flagged = HEADLINE_VERDICTS.reduce((n, v) => n + r.counts[v], 0)
+  const review = r.counts.REVIEW
+  const inc = r.counts.INCONCLUSIVE
+  let s = flagged
+    ? `${flagged} of ${tested} tested controls ${flagged === 1 ? 'was' : 'were'} flagged: ${parts.join(', ')}.`
+    : `No flagged interactions in this run (${tested} tested).`
+  if (review) s += ` ${plural(review, 'control')} ${review === 1 ? 'needs' : 'need'} review.`
+  if (inc) s += ` ${plural(inc, 'probe')} could not complete.`
+  return s
+}
+
+function fmtTime(iso: string): string {
+  return iso.replace('T', ' ').replace(/\.\d+Z$/, ' UTC').replace(/Z$/, ' UTC')
+}
+
+function sourceRef(r: ControlResult): string {
+  return r.source.file ? `${r.source.file}:${r.source.line}` : 'source unresolved'
+}
+
+function reproText(r: ControlResult, report: ReportModel): string {
+  return [`GhostAudit ${report.run.runId} · ${r.id} · ${VERDICT_LABEL[r.verdict]}`, ...r.repro.map((s, i) => `${i + 1}. ${s}`), `Source: ${sourceRef(r)}`].join('\n')
+}
+
+function renderRow(r: ControlResult): string {
+  const search = `${r.label} ${r.route} ${r.source.file ?? ''} ${r.locator.testId ?? ''}`.toLowerCase()
+  return `<li><a class="row" href="#${esc(r.id)}" data-id="${esc(r.id)}" data-group="${group(r.verdict)}" data-search="${esc(search)}">
+<span class="row-top"><span class="row-label">${esc(r.label)}</span>${badge(r.verdict)}</span>
+<span class="row-path mono">${esc(r.route)} · ${esc(sourceRef(r))}</span></a></li>`
+}
+
+function renderChain(r: ControlResult): string {
+  if (!r.chain.length) return `<p class="muted">Unavailable: ${esc(r.source.note)}.</p>`
+  const kindLabel: Record<string, string> = { binding: 'binding', function: 'function', call: 'call', guard: 'guard', sink: 'sink', setter: 'state', stop: 'stops', native: 'native' }
+  return `<ol class="chain">${r.chain
+    .map(
+      s => `<li class="step step-${esc(s.kind)}"><span class="step-kind">${esc(kindLabel[s.kind] ?? s.kind)}</span>
+<code class="step-code">${esc(s.text)}</code><span class="step-loc mono">${esc(s.file)}:${esc(s.line)}</span>${s.note ? `<span class="step-note">${esc(s.note)}</span>` : ''}</li>`,
+    )
+    .join('')}</ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p>`
+}
+
+function renderList(items: string[] | undefined | null, empty = 'None'): string {
+  if (!items) return '<span class="muted">Unavailable</span>'
+  if (!items.length) return `<span class="muted">${esc(empty)}</span>`
+  return `<ul class="plain">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>`
+}
+
+function countCell(label: string, v: number | null): string {
+  return `<div><dt>${esc(label)}</dt><dd>${v === null ? '<span class="muted">Unavailable</span>' : esc(v)}</dd></div>`
+}
+
+function renderShot(rel: string | null, alt: string): string {
+  if (!rel) return `<div class="shot shot-missing"><span class="muted">${esc(alt)}: Unavailable</span></div>`
+  return `<figure class="shot"><button type="button" class="shot-btn" data-full="${esc(rel)}" aria-label="Enlarge ${esc(alt)} screenshot"><img src="${esc(rel)}" alt="${esc(alt)} screenshot" loading="lazy"></button><figcaption>${esc(alt)}</figcaption></figure>`
+}
+
+function renderAttempt(a: AttemptRecord, r: ControlResult, active: boolean): string {
+  const flags = [
+    a.complete ? 'complete' : 'incomplete',
+    a.effect === true ? 'effect' : a.effect === false ? 'no effect' : 'effect unknown',
+    a.error ? 'error' : 'no error',
+    a.ambiguous ? 'ambiguous' : 'unambiguous',
+  ]
+  const tl = a.timeline.length
+    ? `<ol class="timeline">${a.timeline
+        .map(e => `<li class="ev ev-${esc(e.category)} ph-${esc(e.phase)}"><span class="ev-t mono">${e.t >= 0 ? '+' : ''}${esc(e.t)} ms</span><span class="ev-type">${esc(e.type)}</span><span class="ev-cat">${esc(e.category)}</span><span class="ev-detail">${esc(e.detail)}</span></li>`)
+        .join('')}</ol>`
+    : '<p class="muted">No events recorded in baseline or window.</p>'
+  const d = a.diff
+  const deltas = a.fieldDeltas === null ? null : a.fieldDeltas.map(f => `${f.path} ${f.change}${f.from !== undefined || f.to !== undefined ? `: ${f.from ?? '∅'} → ${f.to ?? '∅'}` : ''}`)
+  return `<div class="attempt" data-attempt="${a.index}" role="tabpanel" id="${esc(r.id)}-a${a.index}" aria-labelledby="${esc(r.id)}-t${a.index}"${active ? '' : ' hidden'}>
+<p class="flags">${flags.map(f => `<span class="flag">${esc(f)}</span>`).join('')}<span class="muted small">${esc(fmtTime(a.startedAt))} · ${esc(a.durationMs)} ms</span></p>
+${a.failures.length ? `<div class="callout callout-warn"><strong>Failures</strong>${renderList(a.failures)}</div>` : ''}
+<ul class="plain reasons">${a.reasons.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+<div class="shots">${renderShot(a.shots.before, 'Before click')}${renderShot(a.shots.after, 'After window')}</div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+${tl}
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">${esc(a.urlBefore ?? 'Unavailable')} → ${esc(a.urlAfter ?? 'Unavailable')}</dd></div>
+<div><dt>Text added</dt><dd>${renderList(d?.textAdded)}</dd></div>
+<div><dt>Text removed</dt><dd>${renderList(d?.textRemoved)}</dd></div>
+<div><dt>Transient</dt><dd>${renderList(d?.transient)}</dd></div>
+<div><dt>State changes</dt><dd>${renderList(d?.stateChanges)}</dd></div>
+<div><dt>Dialogs</dt><dd>${d ? `${esc(d.dialogsBefore ?? 'Unavailable')} → ${esc(d.dialogsAfter ?? 'Unavailable')}` : '<span class="muted">Unavailable</span>'}</dd></div>
+<div><dt>Stored fields</dt><dd>${renderList(deltas)}</dd></div>
+</dl>
+<dl class="counts">${countCell('Requests', a.counts.requests)}${countCell('Failed requests', a.counts.failedRequests)}${countCell('Page exceptions', a.counts.pageErrors)}${countCell('Console errors', a.counts.consoleErrors)}${countCell('DOM change batches', a.counts.domChanges)}${countCell('Field deltas', a.counts.fieldDeltas)}</dl>
+<details class="reset"><summary>Reset evidence</summary>${
+    a.reset
+      ? `<dl class="kv"><div><dt>Seed digest</dt><dd class="mono">${esc(a.reset.seedDigest)}</dd></div><div><dt>Read back</dt><dd class="mono">${esc(a.reset.observedDigest)}</dd></div><div><dt>Verified</dt><dd>${a.reset.verified ? 'yes' : 'no'}</dd></div><div><dt>Reset time</dt><dd>${esc(a.reset.ms)} ms</dd></div></dl>`
+      : '<p class="muted">Unavailable</p>'
+  }</details>
+</div>`
+}
+
+function renderSensors(s: SensorStatus): string {
+  return (Object.keys(SENSOR_LABEL) as (keyof SensorStatus)[])
+    .map(k => `<span class="sensor ${s[k] ? 'on' : 'off'}">${esc(SENSOR_LABEL[k])}: ${s[k] ? 'available' : 'unavailable'}</span>`)
+    .join('')
+}
+
+function renderDetail(r: ControlResult, report: ReportModel): string {
+  const lastIdx = r.attempts.length ? r.attempts[r.attempts.length - 1].index : 0
+  const sensors = r.attempts.length ? r.attempts[r.attempts.length - 1].sensors : report.run.sensors
+  return `<article class="detail" id="d-${esc(r.id)}" data-id="${esc(r.id)}" hidden tabindex="-1" aria-labelledby="q-${esc(r.id)}">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow">${badge(r.verdict)} <span class="mono">${esc(r.route)}</span> · ${esc(r.role)} “${esc(r.label)}”</p>
+<h2 class="question" id="q-${esc(r.id)}">${esc(r.question)}</h2>
+<p class="limitation"><strong>Limitation.</strong> ${esc(r.limitation)}</p>
+<div class="locline"><span class="mono loc">${esc(sourceRef(r))}</span>
+<button type="button" class="btn copy" data-copy="${esc(reproText(r, report))}">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale">${r.rationale.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>${esc(report.run.timing.windowMs)} ms after each click (baseline ${esc(report.run.timing.baselineMs)} ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">${esc(r.kind)}</span>: ${esc(r.kindReason)}</dd></div>
+<div><dt>Source match</dt><dd>${esc(r.source.method)} · ${esc(r.source.status)}: ${esc(r.source.note)}</dd></div>
+<div><dt>Locator</dt><dd class="mono">${r.locator.strategy === 'testid' ? `data-testid=${esc(r.locator.testId)}` : `role=${esc(r.locator.role)} name=“${esc(r.locator.name)}”`}</dd></div>
+<div><dt>Control ID</dt><dd class="mono">${esc(r.id)}</dd></div>
+</dl>
+<div class="sensors">${renderSensors(sensors)}</div>
+<section class="block"><h3>Source chain</h3>${renderChain(r)}</section>
+<section class="block"><h3>Attempts</h3>
+${r.attempts.length ? `<div class="tabs" role="tablist" aria-label="Attempts">${r.attempts
+    .map(a => `<button type="button" role="tab" class="tab" id="${esc(r.id)}-t${a.index}" aria-controls="${esc(r.id)}-a${a.index}" aria-selected="${a.index === lastIdx}" data-tab="${a.index}">Attempt ${a.index}</button>`)
+    .join('')}</div>${r.attempts.map(a => renderAttempt(a, r, a.index === lastIdx)).join('')}` : '<p class="muted">No attempts recorded.</p>'}
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro">${r.repro.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
+</article>`
+}
+
+function renderExclusions(report: ReportModel): string {
+  if (!report.exclusions.length) return '<p class="muted">No controls were skipped.</p>'
+  return `<ul class="excl">${report.exclusions
+    .map(e => `<li><span class="excl-label">${esc(e.label)}</span><span class="mono small">${esc(e.route)}${e.testId ? ` · ${esc(e.testId)}` : ''}</span><span class="excl-reason">${esc(e.reason)}</span><span class="small muted">${esc(e.detail)}</span></li>`)
+    .join('')}</ul>`
+}
+
+export function renderReport(report: ReportModel): string {
+  const results = [...report.results]
+  const counts = { findings: 0, review: 0, all: results.length }
+  for (const r of results) {
+    const g = group(r.verdict)
+    if (g === 'findings') counts.findings++
+    if (g === 'review') counts.review++
+  }
+  const sorted = [...results].sort((a, b) => PRIORITY.indexOf(a.verdict) - PRIORITY.indexOf(b.verdict))
+  const initial = sorted[0]?.id ?? ''
+  const defaultFilter = counts.findings ? 'findings' : 'all'
+  const c = report.coverage
+  const partial = report.run.status === 'partial'
+  const zero = c.tested === 0
+  const emptyMain = zero
+    ? `<div class="empty-state"><h2>No controls tested</h2><p>${esc(report.run.partialReason ?? 'No eligible controls were discovered.')}</p><p class="muted">${esc(plural(report.exclusions.length, 'control'))} skipped; reasons are listed below.</p></div>`
+    : ''
+  return `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>GhostAudit · ${esc(report.run.project)} · ${esc(report.run.runId)}</title>
+<style>${REPORT_CSS}</style></head>
+<body data-initial="${esc(initial)}" data-filter="${defaultFilter}">
+<a class="skip" href="#results">Skip to results</a>
+<header class="top"><div class="wrap">
+<div class="brandline"><span class="brand">GhostAudit</span><span class="project">${esc(report.run.project)}</span>
+<span class="fixture-badge" title="Run against an opted-in disposable fixture with seeded data">Fixture · ${esc(report.run.adapter)}</span>
+<span class="muted small">${esc(fmtTime(report.run.startedAt))} · ${esc(Math.round(report.run.durationMs / 1000))} s · run ${esc(report.run.runId)}</span>
+<a class="btn json" href="report.json" download>Download JSON</a></div>
+<p class="summary">${esc(summarySentence(report))}</p>
+<dl class="stats">
+<div><dt>Tested / discovered</dt><dd>${esc(c.tested)} / ${esc(c.discovered)}</dd></div>
+<div><dt>Attempts</dt><dd>${esc(c.attempts)}</dd></div>
+<div><dt>Skipped</dt><dd>${esc(c.skipped)}</dd></div>
+<div><dt>Inconclusive</dt><dd>${esc(c.inconclusive)}</dd></div>
+<div><dt>Observation window</dt><dd>${esc(report.run.timing.windowMs)} ms</dd></div>
+</dl></div></header>
+<main class="wrap" id="results">
+${partial ? `<div class="callout callout-warn persistent" role="alert"><strong>Partial run.</strong> ${esc(report.run.partialReason ?? 'The scan stopped early.')} Coverage below is incomplete; untested controls are not evidence of anything.</div>` : ''}
+${emptyMain}
+${zero ? '' : `<div class="workspace">
+<nav class="list-pane" aria-label="Results">
+<div class="filters" role="group" aria-label="Filter results">
+<button type="button" class="filter" data-filter="findings" aria-pressed="false">Findings <span class="count">${counts.findings}</span></button>
+<button type="button" class="filter" data-filter="review" aria-pressed="false">Review <span class="count">${counts.review}</span></button>
+<button type="button" class="filter" data-filter="all" aria-pressed="false">All <span class="count">${counts.all}</span></button>
+</div>
+<label class="search"><span class="sr">Search by label, route or file</span><input type="search" id="q" placeholder="Search label, route or file" autocomplete="off"></label>
+<ul class="rows" id="rows">${sorted.map(renderRow).join('')}</ul>
+<div class="filtered-empty" id="filtered-empty" hidden><p>No results match these filters.</p><button type="button" class="btn" id="clear-filters">Clear filters</button></div>
+${counts.findings === 0 ? '<p class="clean small">No flagged interactions in this run. This does not mean every feature works.</p>' : ''}
+</nav>
+<div class="detail-pane">${sorted.map(r => renderDetail(r, report)).join('')}</div>
+</div>`}
+<section class="block foot"><h3>Skipped controls (${esc(report.exclusions.length)})</h3>${renderExclusions(report)}</section>
+<section class="block foot"><h3>Run details</h3>
+<dl class="kv">
+<div><dt>Origin</dt><dd class="mono">${esc(report.run.origin)}</dd></div>
+<div><dt>Routes</dt><dd class="mono">${esc(report.run.routes.join(', '))}</dd></div>
+<div><dt>Mode</dt><dd>${esc(report.run.mode)} · adapter ${esc(report.run.adapter)}</dd></div>
+<div><dt>Handshake</dt><dd>${report.run.handshake.ok ? 'ok' : 'failed'}: ${esc(report.run.handshake.detail)}</dd></div>
+<div><dt>Probe order</dt><dd>${esc(report.run.order)}</dd></div>
+<div><dt>Timing</dt><dd>baseline ${esc(report.run.timing.baselineMs)} ms · window ${esc(report.run.timing.windowMs)} ms · click timeout ${esc(report.run.timing.actionTimeoutMs)} ms · attempt cap ${esc(report.run.timing.attemptCapMs)} ms · silent repeats ${esc(report.run.timing.repeatSilent)}</dd></div>
+<div><dt>Source controls</dt><dd>${esc(c.sourceControls)} indexed · ${esc(c.sourceControlsNotSeen)} in scanned routes not visible at runtime</dd></div>
+<div><dt>Analyzer</dt><dd>${esc(report.run.analyzerVersion)} · schema ${esc(report.schema)}</dd></div>
+</dl>
+<div class="sensors">${renderSensors(report.run.sensors)}</div>
+${renderList(report.notes)}
+</section>
+</main>
+<dialog id="lightbox" aria-label="Screenshot preview"><form method="dialog"><button class="btn close" aria-label="Close preview">Close</button></form><img alt="Enlarged screenshot"></dialog>
+<script>${REPORT_JS}</script>
+</body></html>
+`
+}

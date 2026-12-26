@@ -1,0 +1,24 @@
+{
+  "project": "Harbor Clinic Portal (demo fixture)",
+  "origin": "http://127.0.0.1:3417",
+  "routes": ["/tasks"],
+  "sourceRoot": "./demo",
+  "readySelector": "[data-audit-ready=true]",
+  "mode": "disposable-fixture",
+  "adapter": "fixture-json",
+  "fixtureJson": {
+    "seedFile": "./demo/fixture/seed.json",
+    "storeDirEnv": "GHOST_FIXTURE_DIR",
+    "identityKey": "fixture",
+    "volatileKeys": ["updatedAt", "lastSyncedAt"]
+  },
+  "nonceEnv": "GHOST_AUDIT_NONCE",
+  "windowMs": 1800,
+  "baselineMs": 500,
+  "actionTimeoutMs": 3000,
+  "maxControls": 30,
+  "repeatSilent": 1,
+  "exclude": ["[data-audit-skip]"],
+  "approvedSubmit": [],
+  "outDir": "./artifacts"
+}
