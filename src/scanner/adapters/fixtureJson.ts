@@ -6,7 +6,8 @@ import { existsSync, readFileSync, realpathSync, renameSync, writeFileSync } fro
 import os from 'node:os'
 import path from 'node:path'
 import { InfraError, type FixtureJsonOptions } from '../../config.ts'
-import type { FieldDelta, ResetEvidence } from '../../model.ts'
+import type { AdapterCapabilities, FieldDelta, ResetEvidence } from '../../model.ts'
+import type { StorageAdapter } from './types.ts'
 
 export const DISPOSABLE_PREFIX = 'ghostaudit-'
 
@@ -42,7 +43,7 @@ export function validateStoreDir(dir: string | undefined): string {
   return real
 }
 
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json }
+import type { Json } from './types.ts'
 
 export function canonical(value: Json, volatile: Set<string>): Json {
   if (Array.isArray(value)) return value.map(v => canonical(v, volatile))
@@ -107,8 +108,9 @@ export function diffJson(a: Json, b: Json, volatile: Set<string>, base = ''): Fi
   return out
 }
 
-export class FixtureJsonAdapter {
+export class FixtureJsonAdapter implements StorageAdapter {
   readonly name = 'fixture-json'
+  readonly capabilities: AdapterCapabilities = { identity: true, reset: true, snapshot: true, diff: true, cleanup: false, resetVerification: true }
   readonly storeDir: string
   readonly file: string
   private readonly seed: Json
@@ -189,4 +191,7 @@ export class FixtureJsonAdapter {
   diff(before: Json, after: Json): FieldDelta[] {
     return diffJson(before, after, this.volatile)
   }
+
+  /** The store directory belongs to whoever started the fixture; the adapter never deletes it. */
+  cleanup(): void {}
 }

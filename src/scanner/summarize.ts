@@ -18,6 +18,8 @@ export interface Observation {
   diff: SnapshotDiff | null
   fieldDeltas: FieldDelta[] | null
   storageDriftBeforeClick: boolean
+  /** False in browser mode, where no storage adapter exists; defaults to true. */
+  requireStorage?: boolean
 }
 
 export interface AttemptFlags {
@@ -41,7 +43,7 @@ export function summarizeAttempt(o: Observation): AttemptFlags {
   if (!o.clickOk) failures.push(`click failed: ${o.clickError ?? 'unknown reason'}`)
   if (o.pageLost) failures.push('page was lost during observation')
   if (o.capped) failures.push('attempt exceeded its hard time cap')
-  for (const s of REQUIRED_SENSORS) if (!o.sensors[s]) failures.push(`required sensor unavailable: ${s}`)
+  for (const s of REQUIRED_SENSORS) if (!o.sensors[s] && !(s === 'storage' && o.requireStorage === false)) failures.push(`required sensor unavailable: ${s}`)
   if (failures.length) return { complete: false, effect: null, error: false, ambiguous: false, reasons, failures }
 
   const win = o.events.filter(e => e.phase === 'window')

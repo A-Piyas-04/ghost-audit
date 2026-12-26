@@ -134,6 +134,30 @@ export function semanticSnapshot(): SemanticSnapshot {
   }
 }
 
+/** Number of busy indicators currently present. */
+export function busyCount(): number {
+  return document.querySelectorAll('[aria-busy=true], [role=progressbar], progress:not([value])').length
+}
+
+/** Visible state of the element matched by selector, for persistence checks. Null when absent or ambiguous. */
+export function uiState(selector: string): string | null {
+  let els: Element[]
+  try {
+    els = Array.from(document.querySelectorAll(selector))
+  } catch {
+    return null
+  }
+  if (els.length !== 1) return null
+  const el = els[0]
+  for (const a of ['aria-pressed', 'aria-checked', 'aria-selected', 'aria-expanded']) {
+    const v = el.getAttribute(a)
+    if (v !== null) return v
+  }
+  if (el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio')) return String(el.checked)
+  if (el instanceof HTMLInputElement || el instanceof HTMLSelectElement || el instanceof HTMLTextAreaElement) return el.value
+  return ((el as HTMLElement).innerText ?? el.textContent ?? '').replace(/\s+/g, ' ').trim()
+}
+
 /**
  * Init script: installs a MutationObserver before any page script runs and
  * reports meaningful changes (text, structure, state attributes) to Node through
@@ -145,23 +169,37 @@ export const OBSERVER_INIT = `(() => {
   const STATE_ATTRS = ['aria-expanded','aria-checked','aria-selected','aria-pressed','aria-hidden','open','hidden','disabled','value','checked','role'];
   const clip = s => { s = (s || '').replace(TIME, '‹time›').replace(/\\s+/g, ' ').trim(); return s.length > 80 ? s.slice(0, 79) + '…' : s; };
   const report = items => { try { if (items.length && window.__ghostMutations) window.__ghostMutations(items); } catch (e) {} };
+  const BUSY = '[aria-busy=true], [role=progressbar], progress:not([value])';
+  const LIVE = '[role=status], [role=alert], [aria-live]:not([aria-live=off]), output';
+  let lastBusy = -1;
+  const liveText = n => { const el = n.nodeType === 1 ? n : n.parentElement; if (!el || !el.closest) return null; const host = el.closest(LIVE); if (!host) return null; return clip(n.nodeType === 3 ? n.textContent : (n.innerText ?? n.textContent)); };
   const mo = new MutationObserver(records => {
     if (!window.__ghostArmed) return;
     const items = [];
     for (const r of records) {
       if (r.type === 'childList') {
-        for (const n of r.addedNodes) { const t = clip(n.nodeType === 3 ? n.textContent : (n.innerText ?? n.textContent)); if (t) items.push({ kind: 'added', text: t }); else if (n.nodeType === 1 && /^(DIALOG|IMG|svg|CANVAS|IFRAME|INPUT|SELECT)$/i.test(n.nodeName)) items.push({ kind: 'added', text: '<' + n.nodeName.toLowerCase() + '>' }); }
+        for (const n of r.addedNodes) { const lt = liveText(n); if (lt) items.push({ kind: 'notice', text: lt }); const t = clip(n.nodeType === 3 ? n.textContent : (n.innerText ?? n.textContent)); if (t) items.push({ kind: 'added', text: t }); else if (n.nodeType === 1 && /^(DIALOG|IMG|svg|CANVAS|IFRAME|INPUT|SELECT)$/i.test(n.nodeName)) items.push({ kind: 'added', text: '<' + n.nodeName.toLowerCase() + '>' }); }
         for (const n of r.removedNodes) { const t = clip(n.nodeType === 3 ? n.textContent : n.textContent); if (t) items.push({ kind: 'removed', text: t }); }
       } else if (r.type === 'characterData') {
         const t = clip(r.target.textContent); const o = clip(r.oldValue);
-        if (t !== o) items.push({ kind: 'text', text: t });
+        if (t !== o) { items.push({ kind: 'text', text: t }); const lt = liveText(r.target); if (lt) items.push({ kind: 'notice', text: lt }); }
       } else if (r.type === 'attributes') {
         const el = r.target; const v = el.getAttribute(r.attributeName);
         if (v !== r.oldValue) items.push({ kind: 'attr', text: (el.getAttribute('data-testid') || el.tagName.toLowerCase()) + ' ' + r.attributeName + '=' + (r.attributeName === 'value' ? '‹value›' : clip(String(v))) });
       }
     }
+    const busy = document.querySelectorAll(BUSY).length;
+    if (busy !== lastBusy) { lastBusy = busy; items.push({ kind: 'busy', text: String(busy) }); }
     report(items);
   });
+  // Clipboard writes are reported as events; their content is never read.
+  try {
+    const cb = navigator.clipboard;
+    const ping = () => { try { if (window.__ghostArmed && window.__ghostClipboard) window.__ghostClipboard(); } catch (e) {} };
+    if (cb) { for (const m of ['writeText', 'write']) { const orig = cb[m] && cb[m].bind(cb); if (orig) cb[m] = function () { ping(); return orig.apply(null, arguments); }; } }
+    const ex = document.execCommand && document.execCommand.bind(document);
+    if (ex) document.execCommand = function (cmd) { if (String(cmd).toLowerCase() === 'copy' || String(cmd).toLowerCase() === 'cut') ping(); return ex.apply(null, arguments); };
+  } catch (e) {}
   mo.observe(document, { subtree: true, childList: true, characterData: true, characterDataOldValue: true, attributes: true, attributeOldValue: true, attributeFilter: STATE_ATTRS });
   window.__ghostObserver = true;
 })();`
