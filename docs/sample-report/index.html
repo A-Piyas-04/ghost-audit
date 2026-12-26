@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>GhostAudit · Harbor Clinic Portal (demo fixture, broken) · 20261226T202622Z-5419af</title>
+<style>
+:root{--paper:#F6F7F4;--ink:#172625;--muted:#566563;--panel:#fff;--line:#D9E1DD;--teal:#00665B;--teal-soft:#E3F0EE;--rust:#A13D22;--rust-soft:#F8E6E0;--ochre:#8A5F00;--ochre-soft:#F6ECD2;--radius:12px;
+--sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--mono:ui-monospace,"Cascadia Mono","SFMono-Regular",Consolas,Menlo,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.5 var(--sans);overflow-x:hidden}
+.mono,code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.small{font-size:13px}.fine{font-size:12px;color:var(--muted);margin:8px 0 0}.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:#fff;padding:8px 16px;border-radius:8px;z-index:10}.skip:focus{left:8px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+a{color:var(--teal)}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.top{background:var(--panel);border-bottom:1px solid var(--line);padding:16px 0 16px;margin-bottom:24px}
+.brandline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.brand{font-weight:700;letter-spacing:.01em}
+.project{font-weight:600}
+.fixture-badge{font-size:12px;border:1px solid var(--teal);color:var(--teal);border-radius:999px;padding:2px 10px}
+.json{margin-left:auto}
+.summary{font-size:18px;margin:16px 0 8px;max-width:72ch}
+.stats{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0}
+.stats div{min-width:0}.stats dt{font-size:12px;color:var(--muted)}.stats dd{margin:0;font-weight:600}
+.btn{font:inherit;font-size:14px;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);cursor:pointer;text-decoration:none}
+.btn:hover{border-color:var(--teal)}
+.callout{border-radius:var(--radius);padding:16px;margin:0 0 24px;border:1px solid var(--line);background:var(--panel)}
+.callout-warn{border-color:#E2C677;background:var(--ochre-soft)}
+.workspace{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;align-items:start}
+.list-pane{position:sticky;top:16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;max-height:calc(100vh - 32px);overflow:auto}
+.filters{display:flex;gap:8px;margin-bottom:8px}
+.filter{flex:1;font:inherit;font-size:14px;min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;color:var(--ink);padding:0 8px}
+.filter[aria-pressed=true]{background:var(--teal);border-color:var(--teal);color:#fff}
+.filter .count{font-weight:600;margin-left:4px}
+.search input{width:100%;font:inherit;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;background:#fff}
+.rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.row{display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:8px;text-decoration:none;color:var(--ink);min-height:44px}
+.row:hover{border-color:var(--teal)}
+.row[aria-current=true]{border-color:var(--teal);box-shadow:inset 3px 0 0 var(--teal);background:var(--teal-soft)}
+.row-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.row-label{font-weight:600;overflow-wrap:anywhere}
+.row-path{color:var(--muted);font-size:12px}
+.badge{display:inline-block;white-space:nowrap;font-size:12px;font-weight:600;border-radius:999px;padding:2px 8px;border:1px solid transparent}
+.v-error{background:var(--rust-soft);color:var(--rust);border-color:#E7B9AA}
+.v-gap{background:#fff;color:var(--ink);border-color:var(--ink)}
+.v-inert{background:#EEF1EF;color:var(--ink);border-color:#9AAAA6}
+.v-review{background:var(--ochre-soft);color:var(--ochre);border-color:#E2C677}
+.v-inconclusive{background:#fff;color:var(--muted);border:1px dashed #9AAAA6}
+.v-effect{background:var(--teal-soft);color:var(--teal);border-color:#B5D6D1}
+.filtered-empty{padding:16px;text-align:center}
+.clean{margin:16px 0 0;color:var(--muted)}
+.detail-pane{min-width:0}
+.detail{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:24px;min-width:0}
+.detail:focus{outline:none}
+.back{display:none}
+.eyebrow{margin:0 0 8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
+.question{font-size:21px;line-height:1.35;margin:0 0 8px;overflow-wrap:anywhere}
+.limitation{margin:0 0 16px;font-size:13px;color:var(--muted);max-width:75ch}
+.locline{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:16px}
+.loc{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.copy-fallback textarea{display:block;width:100%;margin-top:8px;font-family:var(--mono);font-size:12px;border:1px solid var(--line);border-radius:8px;padding:8px}
+.plain{list-style:none;margin:0;padding:0}.plain li+li{margin-top:4px}
+.rationale{margin-bottom:16px}.rationale li{padding-left:16px;position:relative}.rationale li::before{content:"";position:absolute;left:0;top:.65em;width:6px;height:6px;border-radius:50%;background:var(--teal)}
+.kv{display:grid;gap:8px;margin:0 0 16px}.kv div{display:grid;grid-template-columns:160px minmax(0,1fr);gap:16px}
+.kv dt{color:var(--muted);font-size:13px}.kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.sensors{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.sensor{font-size:12px;border-radius:999px;padding:2px 8px;border:1px solid var(--line)}
+.sensor.off{border-style:dashed;color:var(--rust)}
+.block{margin-top:24px}.block h3{font-size:15px;margin:0 0 8px}
+h4{font-size:14px;margin:16px 0 8px}
+.chain{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:s}
+.step{display:grid;grid-template-columns:72px minmax(0,1fr);gap:4px 12px;padding:8px 12px;border:1px solid var(--line);border-radius:8px;position:relative}
+.step+.step::before{content:"";position:absolute;left:44px;top:-9px;height:8px;border-left:2px solid var(--line)}
+.step-kind{grid-row:span 3;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.step-guard{border-color:#E2C677;background:#FFFBF0}.step-sink{border-color:var(--teal)}.step-stop{border-style:dashed}
+.step-code{white-space:pre-wrap}
+.step-loc{color:var(--muted);font-size:12px}.step-note{font-size:12px;color:var(--muted)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.tab{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;color:var(--ink)}
+.tab[aria-selected=true]{border-color:var(--teal);background:var(--teal-soft);color:var(--teal);font-weight:600}
+.flags{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
+.flag{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--paper)}
+.reasons{font-size:14px;margin-bottom:16px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.shot{margin:0;min-width:0}.shot figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.shot-btn{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--paper);cursor:zoom-in;min-height:44px}
+.shot-btn img{display:block;width:100%;height:auto}
+.shot-missing{border:1px dashed var(--line);border-radius:8px;padding:24px;text-align:center}
+.timeline{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:8px;max-height:360px;overflow:auto}
+.ev{display:grid;grid-template-columns:84px 120px 72px minmax(0,1fr);gap:8px;padding:6px 12px;font-size:13px;border-top:1px solid #EEF2F0}
+.ev:first-child{border-top:0}
+.ev-detail{overflow-wrap:anywhere}.ev-cat{font-size:12px;color:var(--muted)}
+.ev-error{background:var(--rust-soft)}.ev-error .ev-cat{color:var(--rust);font-weight:600}
+.ev-blocked .ev-cat{color:var(--ochre);font-weight:600}
+.ev-noise{color:var(--muted)}.ph-baseline{opacity:.8}.ph-late{opacity:.6;font-style:italic}
+.counts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:16px 0}
+.counts div{border:1px solid var(--line);border-radius:8px;padding:8px}.counts dt{font-size:12px;color:var(--muted)}.counts dd{margin:0;font-weight:600}
+details.reset{border:1px solid var(--line);border-radius:8px;padding:0 12px}
+details.reset summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+.repro{padding-left:20px;margin:0}
+.foot{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 24px}
+.excl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.excl li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 160px minmax(0,1.4fr);gap:8px;padding:8px 0;border-top:1px solid #EEF2F0}
+.excl li:first-child{border-top:0}.excl-label{font-weight:600;overflow-wrap:anywhere}.excl-reason{font-family:var(--mono);font-size:12px;color:var(--ochre)}
+.empty-state{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:32px;text-align:center}
+main{padding-bottom:48px}
+dialog#lightbox{max-width:min(1200px,96vw);max-height:94vh;padding:16px;border:1px solid var(--line);border-radius:var(--radius)}
+dialog#lightbox::backdrop{background:rgba(23,38,37,.6)}
+dialog#lightbox img{display:block;max-width:100%;max-height:calc(94vh - 100px);margin-top:8px}
+dialog#lightbox form{display:flex;justify-content:flex-end}
+@media (max-width:759px){
+  .wrap{padding:0 16px}
+  .workspace{display:block}
+  .list-pane{position:static;max-height:none}
+  .detail-pane{display:none}
+  body.show-detail .list-pane,body.show-detail .top,body.show-detail .foot,body.show-detail .persistent{display:none}
+  body.show-detail .detail-pane{display:block}
+  .back{display:inline-flex;font:inherit;min-height:44px;align-items:center;border:0;background:none;color:var(--teal);padding:0;margin-bottom:8px;cursor:pointer}
+  .detail{padding:16px}
+  .shots{grid-template-columns:1fr}
+  .kv div{grid-template-columns:1fr;gap:2px}
+  .ev{grid-template-columns:72px minmax(0,1fr)}
+  .ev-cat{display:none}
+  .ev-detail{grid-column:1/-1}
+  .excl li{grid-template-columns:1fr}
+  .json{margin-left:0}
+  .summary{font-size:16px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+
+.findings-block{margin-bottom:24px}
+.findings{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.finding{border:1px solid var(--line);border-radius:var(--radius);padding:12px 16px;background:var(--panel);min-width:0}
+.finding.suppressed{opacity:.7;border-style:dashed}
+.f-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px}
+.rule{font-weight:700}
+.sev{border-radius:999px;padding:1px 8px;border:1px solid var(--line);font-weight:600}
+.sev-critical,.sev-high{background:var(--rust-soft);color:var(--rust);border-color:#E7B9AA}
+.sev-medium{background:var(--ochre-soft);color:var(--ochre);border-color:#E2C677}
+.sev-low,.sev-info{background:#EEF1EF;color:var(--ink)}
+.conf,.assert{color:var(--muted)}
+.f-title{margin:8px 0 4px;overflow-wrap:anywhere}
+.f-expl{margin:0 0 8px;max-width:80ch}
+.finding details summary{cursor:pointer;min-height:32px;display:flex;align-items:center;color:var(--teal)}
+</style></head>
+<body data-initial="c-ac4ebc9b8fdd" data-filter="findings">
+<a class="skip" href="#results">Skip to results</a>
+<header class="top"><div class="wrap">
+<div class="brandline"><span class="brand">GhostAudit</span><span class="project">Harbor Clinic Portal (demo fixture, broken)</span>
+<span class="fixture-badge" title="Scan mode and isolation level for this run">deep scan · isolation full · fixture fixture-json</span>
+<span class="muted small">2026-12-26 20:26:22 UTC · 38 s · run 20261226T202622Z-5419af</span>
+<a class="btn json" href="report.json" download>Download JSON</a></div>
+<p class="summary">3 of 8 tested controls were flagged: 1 possible runtime gap, 1 error observed, 1 likely inert. 1 control needs review. 3 rule findings.</p>
+<dl class="stats">
+<div><dt>Tested / discovered</dt><dd>8 / 10</dd></div>
+<div><dt>Attempts</dt><dd>11</dd></div>
+<div><dt>Skipped</dt><dd>2</dd></div>
+<div><dt>Inconclusive</dt><dd>0</dd></div>
+<div><dt>Observation window</dt><dd>1800 ms</dd></div>
+</dl></div></header>
+<main class="wrap" id="results">
+
+
+<section class="block findings-block" id="rule-findings"><h3>Rule findings (3)</h3>
+<p class="fine">One primary finding per control; other signals on the same control are listed as related. Findings are separate from verdicts.</p>
+<ul class="findings"><li class="finding" data-rule="GA002" data-fingerprint="fp1:2fe23fffe5068c313d42">
+<div class="f-top"><span class="rule mono">GA002</span><span class="sev sev-high">high</span><span class="conf">confidence medium</span><span class="assert">inferred</span></div>
+<p class="f-title"><strong>Possible runtime execution gap</strong> · <a href="#c-ac4ebc9b8fdd" data-id="c-ac4ebc9b8fdd">Sync tasks</a> <span class="mono small muted">/tasks · components/Toolbar.tsx:33</span></p>
+<p class="f-expl">Source can reach fetch request at components/Toolbar.tsx:15, but 2 clean attempts observed no corresponding activity. A guard (if (!integration.enabled) return) sits on the path; its presence alone does not prove it caused the silence.</p>
+
+<details><summary>Evidence, limitations and repair</summary>
+<dl class="kv">
+<div><dt>Evidence</dt><dd><ul class="plain"><li>chain: sink components/Toolbar.tsx:15</li><li>chain: guard components/Toolbar.tsx:13</li><li>attempt 1 · attempt: no activity in window</li><li>attempt 2 · attempt: no activity in window</li></ul></dd></div>
+<div><dt>Limitations</dt><dd><ul class="plain"><li>Static reachability is syntax only; the effect may be slower than the window or outside the sensors.</li></ul></dd></div>
+<div><dt>Repair hint</dt><dd>Trace the handler from the binding to the sink shown in the chain and check each guard, flag and early return on the way. Confirm the configuration the guard depends on is present in this environment.</dd></div>
+<div><dt>Fingerprint</dt><dd class="mono">fp1:2fe23fffe5068c313d42 · rule v1 · key testid</dd></div>
+
+</dl></details></li><li class="finding" data-rule="GA001" data-fingerprint="fp1:84018dad3b4e557e3404">
+<div class="f-top"><span class="rule mono">GA001</span><span class="sev sev-medium">medium</span><span class="conf">confidence high</span><span class="assert">inferred</span></div>
+<p class="f-title"><strong>Inert interaction</strong> · <a href="#c-e75c54ed68f1" data-id="c-e75c54ed68f1">Export CSV</a> <span class="mono small muted">/tasks · components/Toolbar.tsx:36</span></p>
+<p class="f-expl">No click binding exists in source, and 2 clean attempts produced no request, navigation, dialog, download, visible change or stored change.</p>
+
+<details><summary>Evidence, limitations and repair</summary>
+<dl class="kv">
+<div><dt>Evidence</dt><dd><ul class="plain"><li>chain: No click binding, native link, form submission, label or toggle default applies.</li><li>attempt 1 · attempt: no request, navigation, dialog, download, visible change or stored change in the window</li><li>attempt 2 · attempt: no request, navigation, dialog, download, visible change or stored change in the window</li></ul></dd></div>
+<div><dt>Limitations</dt><dd><ul class="plain"><li>Listeners attached outside the analyzed JSX would not be seen statically.</li></ul></dd></div>
+<div><dt>Repair hint</dt><dd>Bind the intended handler to this control, or remove or disable the control until the feature exists. If the action is intentionally a no-op, mark the control disabled or exclude it.</dd></div>
+<div><dt>Fingerprint</dt><dd class="mono">fp1:84018dad3b4e557e3404 · rule v1 · key testid</dd></div>
+
+</dl></details></li><li class="finding" data-rule="GA004" data-fingerprint="fp1:fb1f80a0ae1cef22d15e">
+<div class="f-top"><span class="rule mono">GA004</span><span class="sev sev-high">high</span><span class="conf">confidence high</span><span class="assert">observed</span></div>
+<p class="f-title"><strong>Apparent false success</strong> · <a href="#c-f19449eb549f" data-id="c-f19449eb549f">Save preferences</a> <span class="mono small muted">/tasks · components/PreferencesPanel.tsx:34</span></p>
+<p class="f-expl">“Preferences saved” appeared at +77 ms while POST /api/preferences returned 500 at +46 ms.</p>
+<p class="small muted">Related signals on this control: GA003 Failed operation</p>
+<details><summary>Evidence, limitations and repair</summary>
+<dl class="kv">
+<div><dt>Evidence</dt><dd><ul class="plain"><li>attempt 1 · notification at +77 ms: Preferences saved</li><li>attempt 1 · request at +46 ms: POST /api/preferences → 500</li><li>attempt 1 · request at +46 ms: POST /api/preferences → 500</li></ul></dd></div>
+<div><dt>Limitations</dt><dd><ul class="plain"><li>Success wording is classified with a configurable pattern list; unusual phrasing may be missed.</li><li>Attribution is by time window and request origin; a concurrent failure from another source would look the same.</li></ul></dd></div>
+<div><dt>Repair hint</dt><dd>Show the success message only after the response is confirmed successful; show an error state on failure. Fix the failing operation itself as well.</dd></div>
+<div><dt>Fingerprint</dt><dd class="mono">fp1:fb1f80a0ae1cef22d15e · rule v1 · key testid</dd></div>
+
+</dl></details></li></ul></section>
+
+<div class="workspace">
+<nav class="list-pane" aria-label="Results">
+<div class="filters" role="group" aria-label="Filter results">
+<button type="button" class="filter" data-filter="findings" aria-pressed="false">Findings <span class="count">3</span></button>
+<button type="button" class="filter" data-filter="review" aria-pressed="false">Review <span class="count">1</span></button>
+<button type="button" class="filter" data-filter="all" aria-pressed="false">All <span class="count">8</span></button>
+</div>
+<label class="search"><span class="sr">Search by label, route or file</span><input type="search" id="q" placeholder="Search label, route or file" autocomplete="off"></label>
+<ul class="rows" id="rows"><li><a class="row" href="#c-ac4ebc9b8fdd" data-id="c-ac4ebc9b8fdd" data-group="findings" data-search="sync tasks /tasks components/toolbar.tsx toolbar-sync">
+<span class="row-top"><span class="row-label">Sync tasks</span><span class="badge v-gap">Possible runtime gap</span></span>
+<span class="row-path mono">/tasks · components/Toolbar.tsx:33</span></a></li><li><a class="row" href="#c-f19449eb549f" data-id="c-f19449eb549f" data-group="findings" data-search="save preferences /tasks components/preferencespanel.tsx prefs-save">
+<span class="row-top"><span class="row-label">Save preferences</span><span class="badge v-error">Error observed</span></span>
+<span class="row-path mono">/tasks · components/PreferencesPanel.tsx:34</span></a></li><li><a class="row" href="#c-e75c54ed68f1" data-id="c-e75c54ed68f1" data-group="findings" data-search="export csv /tasks components/toolbar.tsx toolbar-export">
+<span class="row-top"><span class="row-label">Export CSV</span><span class="badge v-inert">Likely inert</span></span>
+<span class="row-path mono">/tasks · components/Toolbar.tsx:36</span></a></li><li><a class="row" href="#c-b35492bdbbef" data-id="c-b35492bdbbef" data-group="review" data-search="refresh preview /tasks components/previewcard.tsx preview-refresh">
+<span class="row-top"><span class="row-label">Refresh preview</span><span class="badge v-review">Review</span></span>
+<span class="row-path mono">/tasks · components/PreviewCard.tsx:16</span></a></li><li><a class="row" href="#c-b9b96cd6c97a" data-id="c-b9b96cd6c97a" data-group="other" data-search="download sample /tasks components/toolbar.tsx toolbar-sample">
+<span class="row-top"><span class="row-label">Download sample</span><span class="badge v-effect">Effect observed</span></span>
+<span class="row-path mono">/tasks · components/Toolbar.tsx:39</span></a></li><li><a class="row" href="#c-320c23e95d82" data-id="c-320c23e95d82" data-group="other" data-search="help /tasks components/toolbar.tsx nav-help">
+<span class="row-top"><span class="row-label">Help</span><span class="badge v-effect">Effect observed</span></span>
+<span class="row-path mono">/tasks · components/Toolbar.tsx:50</span></a></li><li><a class="row" href="#c-1bc3544036c3" data-id="c-1bc3544036c3" data-group="other" data-search="view details /tasks components/upnextcard.tsx task-open">
+<span class="row-top"><span class="row-label">View details</span><span class="badge v-effect">Effect observed</span></span>
+<span class="row-path mono">/tasks · components/UpNextCard.tsx:33</span></a></li><li><a class="row" href="#c-484fc6ae3588" data-id="c-484fc6ae3588" data-group="other" data-search="mark complete /tasks components/upnextcard.tsx task-complete">
+<span class="row-top"><span class="row-label">Mark complete</span><span class="badge v-effect">Effect observed</span></span>
+<span class="row-path mono">/tasks · components/UpNextCard.tsx:36</span></a></li></ul>
+<div class="filtered-empty" id="filtered-empty" hidden><p>No results match these filters.</p><button type="button" class="btn" id="clear-filters">Clear filters</button></div>
+
+</nav>
+<div class="detail-pane"><article class="detail" id="d-c-ac4ebc9b8fdd" data-id="c-ac4ebc9b8fdd" hidden tabindex="-1" aria-labelledby="q-c-ac4ebc9b8fdd">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-gap">Possible runtime gap</span> <span class="mono">/tasks</span> · button “Sync tasks”</p>
+<h2 class="question" id="q-c-ac4ebc9b8fdd">The handler references fetch. Neither click sent a request or changed the visible page.</h2>
+<p class="limitation"><strong>Limitation.</strong> Static reachability is syntax only; the observed silence could also be an effect slower than the window or one outside the sensors.</p>
+<div class="locline"><span class="mono loc">components/Toolbar.tsx:33</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-ac4ebc9b8fdd · Possible runtime gap
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;toolbar-sync&quot;] (button “Sync tasks”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/Toolbar.tsx:33">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"><li>A guard (if (!integration.enabled) return) at components/Toolbar.tsx:13 can return before the fetch request. Whether it did is inferred from the quiet windows, not observed directly.</li><li>Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms.</li></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">REACHES_SINK</span>: Reachable fetch request syntax at components/Toolbar.tsx:15. A guard at line 13 may return before it runs.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;toolbar-sync&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=toolbar-sync</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-ac4ebc9b8fdd</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">onClick={syncTasks}</code><span class="step-loc mono">components/Toolbar.tsx:33</span></li><li class="step step-function"><span class="step-kind">function</span>
+<code class="step-code">syncTasks()</code><span class="step-loc mono">components/Toolbar.tsx:12</span></li><li class="step step-guard"><span class="step-kind">guard</span>
+<code class="step-code">if (!integration.enabled) return</code><span class="step-loc mono">components/Toolbar.tsx:13</span><span class="step-note">early return; may prevent the rest of the handler</span></li><li class="step step-setter"><span class="step-kind">state</span>
+<code class="step-code">setSyncState(&#39;Syncing…&#39;)</code><span class="step-loc mono">components/Toolbar.tsx:14</span><span class="step-note">React state setter</span></li><li class="step step-sink"><span class="step-kind">sink</span>
+<code class="step-code">fetch(&#39;/api/sync&#39;, { method: &#39;POST&#39; })</code><span class="step-loc mono">components/Toolbar.tsx:15</span><span class="step-note">fetch request</span></li><li class="step step-setter"><span class="step-kind">state</span>
+<code class="step-code">setSyncState(`Synced ${body.synced} tasks`)</code><span class="step-loc mono">components/Toolbar.tsx:17</span><span class="step-note">React state setter</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-ac4ebc9b8fdd-t1" aria-controls="c-ac4ebc9b8fdd-a1" aria-selected="false" data-tab="1">Attempt 1</button><button type="button" role="tab" class="tab" id="c-ac4ebc9b8fdd-t2" aria-controls="c-ac4ebc9b8fdd-a2" aria-selected="true" data-tab="2">Attempt 2</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-ac4ebc9b8fdd-a1" aria-labelledby="c-ac4ebc9b8fdd-t1" hidden>
+<p class="flags"><span class="flag">complete</span><span class="flag">no effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:25 UTC · 3008 ms</span></p>
+
+<ul class="plain reasons"><li>no request, navigation, dialog, download, visible change or stored change in the window</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/ea736a5f4b-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/ea736a5f4b-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/ea736a5f4b-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/ea736a5f4b-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<ol class="timeline"><li class="ev ev-noise ph-baseline"><span class="ev-t mono">-425 ms</span><span class="ev-type">request</span><span class="ev-cat">noise</span><span class="ev-detail">GET /help?… (framework prefetch)</span></li><li class="ev ev-noise ph-baseline"><span class="ev-t mono">-372 ms</span><span class="ev-type">request</span><span class="ev-cat">noise</span><span class="ev-detail">GET /help?… (framework prefetch)</span></li></ol>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div><div><dt>Requests</dt><dd><span class="muted">None after the click</span></dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>3 ms</dd></div></dl></details>
+</div><div class="attempt" data-attempt="2" role="tabpanel" id="c-ac4ebc9b8fdd-a2" aria-labelledby="c-ac4ebc9b8fdd-t2">
+<p class="flags"><span class="flag">complete</span><span class="flag">no effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:28 UTC · 2970 ms</span></p>
+
+<ul class="plain reasons"><li>no request, navigation, dialog, download, visible change or stored change in the window</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/ea736a5f4b-2-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/ea736a5f4b-2-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/ea736a5f4b-2-after.png" aria-label="Enlarge After window screenshot"><img src="shots/ea736a5f4b-2-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<p class="muted">No events recorded in baseline or window.</p>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>4 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;toolbar-sync&quot;] (button “Sync tasks”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-f19449eb549f" data-id="c-f19449eb549f" hidden tabindex="-1" aria-labelledby="q-c-f19449eb549f">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-error">Error observed</span> <span class="mono">/tasks</span> · button “Save preferences”</p>
+<h2 class="question" id="q-c-f19449eb549f">POST /api/preferences → 500 while the page showed “Preferences saved”.</h2>
+<p class="limitation"><strong>Limitation.</strong> Errors are attributed by time window; a concurrent background failure would look the same.</p>
+<div class="locline"><span class="mono loc">components/PreferencesPanel.tsx:34</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-f19449eb549f · Error observed
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;prefs-save&quot;] (button “Save preferences”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/PreferencesPanel.tsx:34">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"><li>2 error events observed inside the window across 1 attempt.</li><li>The visible page changed, so a user may believe the action succeeded.</li><li>No stored field changed.</li></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">REACHES_SINK</span>: Reachable fetch request syntax at components/PreferencesPanel.tsx:9.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;prefs-save&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=prefs-save</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-f19449eb549f</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">onClick={savePreferences}</code><span class="step-loc mono">components/PreferencesPanel.tsx:34</span></li><li class="step step-function"><span class="step-kind">function</span>
+<code class="step-code">savePreferences()</code><span class="step-loc mono">components/PreferencesPanel.tsx:8</span></li><li class="step step-sink"><span class="step-kind">sink</span>
+<code class="step-code">fetch(&#39;/api/preferences&#39;, { method: &#39;POST&#39;, headers: { &#39;content-type&#39;: &#39;application/json&#39;…</code><span class="step-loc mono">components/PreferencesPanel.tsx:9</span><span class="step-note">fetch request</span></li><li class="step step-stop"><span class="step-kind">stops</span>
+<code class="step-code">onNotice(&#39;Preferences saved&#39;)</code><span class="step-loc mono">components/PreferencesPanel.tsx:14</span><span class="step-note">prop callback; not followed</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-f19449eb549f-t1" aria-controls="c-f19449eb549f-a1" aria-selected="true" data-tab="1">Attempt 1</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-f19449eb549f-a1" aria-labelledby="c-f19449eb549f-t1">
+<p class="flags"><span class="flag">complete</span><span class="flag">effect</span><span class="flag">error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:56 UTC · 3002 ms</span></p>
+
+<ul class="plain reasons"><li>error: http error POST /api/preferences → 500</li><li>error: console error Failed to load resource: the server responded with a status of 500 (Internal Server Error)</li><li>observed: page content changed, visible text changed</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/8faab9b53c-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/8faab9b53c-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/8faab9b53c-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/8faab9b53c-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<ol class="timeline"><li class="ev ev-error ph-window"><span class="ev-t mono">+75 ms</span><span class="ev-type">http error</span><span class="ev-cat">error</span><span class="ev-detail">POST /api/preferences → 500</span></li><li class="ev ev-error ph-window"><span class="ev-t mono">+76 ms</span><span class="ev-type">console error</span><span class="ev-cat">error</span><span class="ev-detail">Failed to load resource: the server responded with a status of 500 (Internal Server Error)</span></li><li class="ev ev-effect ph-window"><span class="ev-t mono">+77 ms</span><span class="ev-type">dom change</span><span class="ev-cat">effect</span><span class="ev-detail">added: Preferences saved</span></li></ol>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><ul class="plain"><li>Preferences saved</li></ul></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Notifications</dt><dd><ul class="plain"><li>+77 ms success: “Preferences saved” (live-region)</li></ul></dd></div><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div><div><dt>Requests</dt><dd><ul class="plain"><li>+46 ms POST /api/preferences → 500 (action)</li></ul></dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>1</dd></div><div><dt>Failed requests</dt><dd>1</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>1</dd></div><div><dt>DOM change batches</dt><dd>1</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>6 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;prefs-save&quot;] (button “Save preferences”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-e75c54ed68f1" data-id="c-e75c54ed68f1" hidden tabindex="-1" aria-labelledby="q-c-e75c54ed68f1">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-inert">Likely inert</span> <span class="mono">/tasks</span> · button “Export CSV”</p>
+<h2 class="question" id="q-c-e75c54ed68f1">No click handler is bound in source. Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms.</h2>
+<p class="limitation"><strong>Limitation.</strong> A listener attached outside the analyzed JSX (for example via addEventListener) would not be seen statically.</p>
+<div class="locline"><span class="mono loc">components/Toolbar.tsx:36</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-e75c54ed68f1 · Likely inert
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;toolbar-export&quot;] (button “Export CSV”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/Toolbar.tsx:36">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">NO_HANDLER</span>: No click binding, native link, form submission, label or toggle default applies.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;toolbar-export&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=toolbar-export</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-e75c54ed68f1</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">&lt;button type=&quot;button&quot; className=&quot;btn&quot; data-testid=&quot;toolbar-export&quot;&gt;</code><span class="step-loc mono">components/Toolbar.tsx:36</span><span class="step-note">no onClick binding</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-e75c54ed68f1-t1" aria-controls="c-e75c54ed68f1-a1" aria-selected="false" data-tab="1">Attempt 1</button><button type="button" role="tab" class="tab" id="c-e75c54ed68f1-t2" aria-controls="c-e75c54ed68f1-a2" aria-selected="true" data-tab="2">Attempt 2</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-e75c54ed68f1-a1" aria-labelledby="c-e75c54ed68f1-t1" hidden>
+<p class="flags"><span class="flag">complete</span><span class="flag">no effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:31 UTC · 3069 ms</span></p>
+
+<ul class="plain reasons"><li>no request, navigation, dialog, download, visible change or stored change in the window</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/33f4975775-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/33f4975775-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/33f4975775-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/33f4975775-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<p class="muted">No events recorded in baseline or window.</p>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>4 ms</dd></div></dl></details>
+</div><div class="attempt" data-attempt="2" role="tabpanel" id="c-e75c54ed68f1-a2" aria-labelledby="c-e75c54ed68f1-t2">
+<p class="flags"><span class="flag">complete</span><span class="flag">no effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:35 UTC · 3012 ms</span></p>
+
+<ul class="plain reasons"><li>no request, navigation, dialog, download, visible change or stored change in the window</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/33f4975775-2-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/33f4975775-2-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/33f4975775-2-after.png" aria-label="Enlarge After window screenshot"><img src="shots/33f4975775-2-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<p class="muted">No events recorded in baseline or window.</p>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>4 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;toolbar-export&quot;] (button “Export CSV”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-b35492bdbbef" data-id="c-b35492bdbbef" hidden tabindex="-1" aria-labelledby="q-c-b35492bdbbef">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-review">Review</span> <span class="mono">/tasks</span> · button “Refresh preview”</p>
+<h2 class="question" id="q-c-b35492bdbbef">Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms, but the source does not show whether it should (UNRESOLVED).</h2>
+<p class="limitation"><strong>Limitation.</strong> Needs a developer to judge intent; GhostAudit does not know what this control is supposed to do.</p>
+<div class="locline"><span class="mono loc">components/PreviewCard.tsx:16</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-b35492bdbbef · Review
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;preview-refresh&quot;] (button “Refresh preview”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/PreviewCard.tsx:16">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">UNRESOLVED</span>: Cannot follow: callback &quot;onRefresh&quot; is supplied through a prop.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;preview-refresh&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=preview-refresh</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-b35492bdbbef</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">onClick={onRefresh}</code><span class="step-loc mono">components/PreviewCard.tsx:16</span></li><li class="step step-stop"><span class="step-kind">stops</span>
+<code class="step-code">onRefresh</code><span class="step-loc mono">components/PreviewCard.tsx:16</span><span class="step-note">callback supplied through a prop; not followed</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-b35492bdbbef-t1" aria-controls="c-b35492bdbbef-a1" aria-selected="false" data-tab="1">Attempt 1</button><button type="button" role="tab" class="tab" id="c-b35492bdbbef-t2" aria-controls="c-b35492bdbbef-a2" aria-selected="true" data-tab="2">Attempt 2</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-b35492bdbbef-a1" aria-labelledby="c-b35492bdbbef-t1" hidden>
+<p class="flags"><span class="flag">complete</span><span class="flag">no effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:50 UTC · 3188 ms</span></p>
+
+<ul class="plain reasons"><li>no request, navigation, dialog, download, visible change or stored change in the window</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/0f8b59c92c-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/0f8b59c92c-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/0f8b59c92c-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/0f8b59c92c-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<p class="muted">No events recorded in baseline or window.</p>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>10 ms</dd></div></dl></details>
+</div><div class="attempt" data-attempt="2" role="tabpanel" id="c-b35492bdbbef-a2" aria-labelledby="c-b35492bdbbef-t2">
+<p class="flags"><span class="flag">complete</span><span class="flag">no effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:53 UTC · 3047 ms</span></p>
+
+<ul class="plain reasons"><li>no request, navigation, dialog, download, visible change or stored change in the window</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/0f8b59c92c-2-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/0f8b59c92c-2-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/0f8b59c92c-2-after.png" aria-label="Enlarge After window screenshot"><img src="shots/0f8b59c92c-2-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<p class="muted">No events recorded in baseline or window.</p>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>5 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;preview-refresh&quot;] (button “Refresh preview”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-b9b96cd6c97a" data-id="c-b9b96cd6c97a" hidden tabindex="-1" aria-labelledby="q-c-b9b96cd6c97a">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-effect">Effect observed</span> <span class="mono">/tasks</span> · button “Download sample”</p>
+<h2 class="question" id="q-c-b9b96cd6c97a">The click produced an observable effect: download started.</h2>
+<p class="limitation"><strong>Limitation.</strong> Only effects inside the observation window and visible to the sensors are considered.</p>
+<div class="locline"><span class="mono loc">components/Toolbar.tsx:39</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-b9b96cd6c97a · Effect observed
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;toolbar-sample&quot;] (button “Download sample”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/Toolbar.tsx:39">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"><li>An observed effect does not prove the business outcome is correct.</li></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">UNRESOLVED</span>: Cannot follow: unknown call URL.createObjectURL(); unknown call document.createElement(); assignment to a.href.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;toolbar-sample&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=toolbar-sample</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-b9b96cd6c97a</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">onClick={downloadSample}</code><span class="step-loc mono">components/Toolbar.tsx:39</span></li><li class="step step-function"><span class="step-kind">function</span>
+<code class="step-code">downloadSample()</code><span class="step-loc mono">components/Toolbar.tsx:20</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-b9b96cd6c97a-t1" aria-controls="c-b9b96cd6c97a-a1" aria-selected="true" data-tab="1">Attempt 1</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-b9b96cd6c97a-a1" aria-labelledby="c-b9b96cd6c97a-t1">
+<p class="flags"><span class="flag">complete</span><span class="flag">effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:38 UTC · 3058 ms</span></p>
+
+<ul class="plain reasons"><li>observed: download started</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/ac8c71e724-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/ac8c71e724-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/ac8c71e724-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/ac8c71e724-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<ol class="timeline"><li class="ev ev-effect ph-window"><span class="ev-t mono">+71 ms</span><span class="ev-type">download</span><span class="ev-cat">effect</span><span class="ev-detail">task-import-sample.csv</span></li></ol>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>0</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>4 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;toolbar-sample&quot;] (button “Download sample”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-320c23e95d82" data-id="c-320c23e95d82" hidden tabindex="-1" aria-labelledby="q-c-320c23e95d82">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-effect">Effect observed</span> <span class="mono">/tasks</span> · link “Help”</p>
+<h2 class="question" id="q-c-320c23e95d82">The click produced an observable effect: URL changed, page content changed, visible text changed, control state changed.</h2>
+<p class="limitation"><strong>Limitation.</strong> Only effects inside the observation window and visible to the sensors are considered.</p>
+<div class="locline"><span class="mono loc">components/Toolbar.tsx:50</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-320c23e95d82 · Effect observed
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;nav-help&quot;] (link “Help”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/Toolbar.tsx:50">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"><li>An observed effect does not prove the business outcome is correct.</li></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">REACHES_SINK</span>: Native link: the browser navigates to its href.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;nav-help&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=nav-help</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-320c23e95d82</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-native"><span class="step-kind">native</span>
+<code class="step-code">href=&quot;/help&quot;</code><span class="step-loc mono">components/Toolbar.tsx:50</span><span class="step-note">native link navigation</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-320c23e95d82-t1" aria-controls="c-320c23e95d82-a1" aria-selected="true" data-tab="1">Attempt 1</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-320c23e95d82-a1" aria-labelledby="c-320c23e95d82-t1">
+<p class="flags"><span class="flag">complete</span><span class="flag">effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:41 UTC · 3017 ms</span></p>
+
+<ul class="plain reasons"><li>observed: URL changed, page content changed, visible text changed, control state changed</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/4af0d2fe68-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/4af0d2fe68-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/4af0d2fe68-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/4af0d2fe68-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<ol class="timeline"><li class="ev ev-info ph-window"><span class="ev-t mono">+86 ms</span><span class="ev-type">navigation</span><span class="ev-cat">info</span><span class="ev-detail">/help</span></li><li class="ev ev-effect ph-window"><span class="ev-t mono">+106 ms</span><span class="ev-type">dom change</span><span class="ev-cat">effect</span><span class="ev-detail">removed: Harbor Clinic Portal · Tasks (fixture) | added: Harbor Clinic Portal · Tasks (fixture) | removed: P-7 · Patient intake betaHarbor Clinic PortalControlled test fixtureSync tasksE… (+1)</span></li></ol>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /help</dd></div>
+<div><dt>Text added</dt><dd><ul class="plain"><li>HELP</li><li>Working with the task board</li><li>Tasks are grouped by milestone. The Up next card shows the task the team agreed to finish first.</li><li>This board runs against seeded fixture data on your machine. Nothing here reaches a real clinic system.</li><li>Back to tasks</li></ul></dd></div>
+<div><dt>Text removed</dt><dd><ul class="plain"><li>P-7 · PATIENT INTAKE BETA</li><li>Harbor Clinic Portal</li><li>Controlled test fixture</li><li>Sync tasks</li><li>Export CSV</li><li>Download sample</li><li>6 tasks</li><li>Invite</li></ul></dd></div>
+<div><dt>Transient</dt><dd><ul class="plain"><li>Harbor Clinic Portal · Tasks (fixture)</li><li>HELP Working with the task board Tasks are grouped by milestone. The Up next ca…</li></ul></dd></div>
+<div><dt>State changes</dt><dd><ul class="plain"><li>toolbar-sync: disabled=false → ∅</li><li>toolbar-export: disabled=false → ∅</li><li>toolbar-sample: disabled=false → ∅</li><li>toolbar-invite: disabled=true → ∅</li><li>task-open: disabled=false → ∅</li><li>task-complete: disabled=false → ∅</li><li>task-delete: disabled=false → ∅</li><li>preview-refresh: disabled=false → ∅</li></ul></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>1</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>7 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;nav-help&quot;] (link “Help”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-1bc3544036c3" data-id="c-1bc3544036c3" hidden tabindex="-1" aria-labelledby="q-c-1bc3544036c3">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-effect">Effect observed</span> <span class="mono">/tasks</span> · button “View details”</p>
+<h2 class="question" id="q-c-1bc3544036c3">The click produced an observable effect: page content changed, dialog presence changed, visible text changed, control state changed.</h2>
+<p class="limitation"><strong>Limitation.</strong> Only effects inside the observation window and visible to the sensors are considered.</p>
+<div class="locline"><span class="mono loc">components/UpNextCard.tsx:33</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-1bc3544036c3 · Effect observed
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;task-open&quot;] (button “View details”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/UpNextCard.tsx:33">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"><li>An observed effect does not prove the business outcome is correct.</li></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">UNRESOLVED</span>: Cannot follow: calls prop callback onOpen().</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;task-open&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=task-open</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-1bc3544036c3</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">onClick={() =&gt; onOpen()}</code><span class="step-loc mono">components/UpNextCard.tsx:33</span></li><li class="step step-stop"><span class="step-kind">stops</span>
+<code class="step-code">onOpen()</code><span class="step-loc mono">components/UpNextCard.tsx:33</span><span class="step-note">prop callback; not followed</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-1bc3544036c3-t1" aria-controls="c-1bc3544036c3-a1" aria-selected="true" data-tab="1">Attempt 1</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-1bc3544036c3-a1" aria-labelledby="c-1bc3544036c3-t1">
+<p class="flags"><span class="flag">complete</span><span class="flag">effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:44 UTC · 2931 ms</span></p>
+
+<ul class="plain reasons"><li>observed: page content changed, dialog presence changed, visible text changed, control state changed</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/3fa7356fe8-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/3fa7356fe8-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/3fa7356fe8-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/3fa7356fe8-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<ol class="timeline"><li class="ev ev-effect ph-window"><span class="ev-t mono">+55 ms</span><span class="ev-type">dom change</span><span class="ev-cat">effect</span><span class="ev-detail">added: T-104 Close Accessibility pass on the intake wizard Status In progress Owner Mi…</span></li></ol>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><ul class="plain"><li>In progress</li><li>Accessibility pass on the intake wizard</li><li>T-104</li><li>Close</li><li>Status</li><li>Owner</li><li>Mina T.</li><li>Priority</li></ul></dd></div>
+<div><dt>Text removed</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>Transient</dt><dd><ul class="plain"><li>T-104 Close Accessibility pass on the intake wizard Status In progress Owner Mi…</li></ul></dd></div>
+<div><dt>State changes</dt><dd><ul class="plain"><li>drawer-close: ∅ → disabled=false</li></ul></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 1</dd></div>
+<div><dt>Stored fields</dt><dd><span class="muted">None</span></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>0</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>1</dd></div><div><dt>Field deltas</dt><dd>0</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>6 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;task-open&quot;] (button “View details”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article><article class="detail" id="d-c-484fc6ae3588" data-id="c-484fc6ae3588" hidden tabindex="-1" aria-labelledby="q-c-484fc6ae3588">
+<button type="button" class="back" data-back>← All results</button>
+<p class="eyebrow"><span class="badge v-effect">Effect observed</span> <span class="mono">/tasks</span> · button “Mark complete”</p>
+<h2 class="question" id="q-c-484fc6ae3588">The click produced an observable effect: page content changed, visible text changed, control state changed, stored fields changed.</h2>
+<p class="limitation"><strong>Limitation.</strong> Only effects inside the observation window and visible to the sensors are considered.</p>
+<div class="locline"><span class="mono loc">components/UpNextCard.tsx:36</span>
+<button type="button" class="btn copy" data-copy="GhostAudit 20261226T202622Z-5419af · c-484fc6ae3588 · Effect observed
+1. Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).
+2. Open /tasks in a new browser context and wait for [data-audit-ready=true].
+3. Click [data-testid=&quot;task-complete&quot;] (button “Mark complete”) once.
+4. Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.
+Source: components/UpNextCard.tsx:36">Copy repro</button></div>
+<div class="copy-fallback" hidden><label class="small muted">Copy failed. Select the text below.<textarea readonly rows="6"></textarea></label></div>
+<ul class="plain rationale"><li>Stored data changed: revision 0 → 1, tasks[T-104].status in_progress → done.</li><li>An observed effect does not prove the business outcome is correct.</li></ul>
+<dl class="kv meta">
+<div><dt>Observation window</dt><dd>1800 ms after each click (baseline 500 ms)</dd></div>
+<div><dt>Static kind</dt><dd><span class="mono">REACHES_SINK</span>: Reachable fetch request syntax at components/UpNextCard.tsx:7.</dd></div>
+<div><dt>Source match</dt><dd>testid · MATCHED: unique literal data-testid &quot;task-complete&quot;</dd></div>
+<div><dt>Locator</dt><dd class="mono">data-testid=task-complete</dd></div>
+<div><dt>Control ID</dt><dd class="mono">c-484fc6ae3588</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<section class="block"><h3>Source chain</h3><ol class="chain"><li class="step step-binding"><span class="step-kind">binding</span>
+<code class="step-code">onClick={markComplete}</code><span class="step-loc mono">components/UpNextCard.tsx:36</span></li><li class="step step-function"><span class="step-kind">function</span>
+<code class="step-code">markComplete()</code><span class="step-loc mono">components/UpNextCard.tsx:6</span></li><li class="step step-sink"><span class="step-kind">sink</span>
+<code class="step-code">fetch(`/api/tasks/${task.id}`, { method: &#39;PATCH&#39;, headers: { &#39;content-type&#39;: &#39;application…</code><span class="step-loc mono">components/UpNextCard.tsx:7</span><span class="step-note">fetch request</span></li><li class="step step-stop"><span class="step-kind">stops</span>
+<code class="step-code">onUpdated(body.task)</code><span class="step-loc mono">components/UpNextCard.tsx:14</span><span class="step-note">prop callback; not followed</span></li></ol>
+<p class="fine">Static reachability only. These steps were read from source and were not observed executing.</p></section>
+<section class="block"><h3>Attempts</h3>
+<div class="tabs" role="tablist" aria-label="Attempts"><button type="button" role="tab" class="tab" id="c-484fc6ae3588-t1" aria-controls="c-484fc6ae3588-a1" aria-selected="true" data-tab="1">Attempt 1</button></div><div class="attempt" data-attempt="1" role="tabpanel" id="c-484fc6ae3588-a1" aria-labelledby="c-484fc6ae3588-t1">
+<p class="flags"><span class="flag">complete</span><span class="flag">effect</span><span class="flag">no error</span><span class="flag">unambiguous</span><span class="muted small">2026-12-26 20:26:47 UTC · 3001 ms</span></p>
+
+<ul class="plain reasons"><li>observed: page content changed, visible text changed, control state changed, stored fields changed</li></ul>
+<div class="shots"><figure class="shot"><button type="button" class="shot-btn" data-full="shots/8a1da4fed7-1-before.png" aria-label="Enlarge Before click screenshot"><img src="shots/8a1da4fed7-1-before.png" alt="Before click screenshot" loading="lazy"></button><figcaption>Before click</figcaption></figure><figure class="shot"><button type="button" class="shot-btn" data-full="shots/8a1da4fed7-1-after.png" aria-label="Enlarge After window screenshot"><img src="shots/8a1da4fed7-1-after.png" alt="After window screenshot" loading="lazy"></button><figcaption>After window</figcaption></figure></div>
+<h4>Observed events</h4>
+<p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+<ol class="timeline"><li class="ev ev-activity ph-window"><span class="ev-t mono">+78 ms</span><span class="ev-type">http</span><span class="ev-cat">activity</span><span class="ev-detail">PATCH /api/tasks/T-104 → 200</span></li><li class="ev ev-effect ph-window"><span class="ev-t mono">+82 ms</span><span class="ev-type">dom change</span><span class="ev-cat">effect</span><span class="ev-detail">text: 2 | text: Done | text: Done (+1)</span></li></ol>
+<h4>Snapshot differences</h4>
+<dl class="kv">
+<div><dt>URL</dt><dd class="mono">/tasks → /tasks</dd></div>
+<div><dt>Text added</dt><dd><ul class="plain"><li>2 of 6 done</li><li>T-104 Accessibility pass on the intake wizardhigh Mina T. Done 2027-01-14</li><li>Done</li></ul></dd></div>
+<div><dt>Text removed</dt><dd><ul class="plain"><li>1 of 6 done</li><li>T-104 Accessibility pass on the intake wizardhigh Mina T. In progress 2027-01-14</li><li>In progress</li></ul></dd></div>
+<div><dt>Transient</dt><dd><span class="muted">None</span></dd></div>
+<div><dt>State changes</dt><dd><ul class="plain"><li>task-complete: disabled=false → disabled=true</li></ul></dd></div>
+<div><dt>Dialogs</dt><dd>0 → 0</dd></div>
+<div><dt>Stored fields</dt><dd><ul class="plain"><li>revision changed: 0 → 1</li><li>tasks[T-104].status changed: in_progress → done</li></ul></dd></div>
+</dl>
+<h4>Signals</h4><dl class="kv"><div><dt>Busy indicators</dt><dd>before 0 · at 1000 ms 0 · end 0</dd></div><div><dt>Requests</dt><dd><ul class="plain"><li>+34 ms PATCH /api/tasks/T-104 → 200 (action)</li></ul></dd></div></dl>
+<dl class="counts"><div><dt>Requests</dt><dd>1</dd></div><div><dt>Failed requests</dt><dd>0</dd></div><div><dt>Page exceptions</dt><dd>0</dd></div><div><dt>Console errors</dt><dd>0</dd></div><div><dt>DOM change batches</dt><dd>1</dd></div><div><dt>Field deltas</dt><dd>2</dd></div></dl>
+<details class="reset"><summary>Reset evidence</summary><dl class="kv"><div><dt>Seed digest</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Read back</dt><dd class="mono">9467da276e6012aa</dd></div><div><dt>Verified</dt><dd>yes</dd></div><div><dt>Reset time</dt><dd>6 ms</dd></div></dl></details>
+</div>
+</section>
+<section class="block"><h3>Reproduce</h3><ol class="repro"><li>Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).</li><li>Open /tasks in a new browser context and wait for [data-audit-ready=true].</li><li>Click [data-testid=&quot;task-complete&quot;] (button “Mark complete”) once.</li><li>Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data.</li></ol></section>
+</article></div>
+</div>
+
+<section class="block foot"><h3>Skipped controls (2)</h3><ul class="excl"><li><span class="excl-label">Invite</span><span class="mono small">/tasks · toolbar-invite</span><span class="excl-reason">disabled</span><span class="small muted">control is disabled</span></li><li><span class="excl-label">Delete task</span><span class="mono small">/tasks · task-delete</span><span class="excl-reason">policy-destructive</span><span class="small muted">label matches the destructive safety rule</span></li></ul></section>
+<section class="block foot"><h3>Run details</h3>
+<dl class="kv">
+<div><dt>Origin</dt><dd class="mono">http://127.0.0.1:3417</dd></div>
+<div><dt>Routes</dt><dd class="mono">/tasks</dd></div>
+<div><dt>Mode</dt><dd>deep scan · isolation full · safety disposable-fixture · adapter fixture-json</dd></div>
+<div><dt>Versions</dt><dd>scanner 0.2.0 · fingerprints fp1 · rules GA001@1 GA002@1 GA003@1 GA004@1 GA005@1 GA006@1 GA007@1 GA008@1 GA009@1 GA010@1</dd></div>
+<div><dt>Git</dt><dd class="mono">main @ f8e65f34a793 (dirty)</dd></div>
+<div><dt>Handshake</dt><dd>ok: nonce, mode and storage matched</dd></div>
+<div><dt>Probe order</dt><dd>discovery</dd></div>
+<div><dt>Timing</dt><dd>baseline 500 ms · window 1800 ms · click timeout 3000 ms · attempt cap 21800 ms · silent repeats 1</dd></div>
+<div><dt>Source controls</dt><dd>20 indexed · 3 in scanned routes not visible at runtime</dd></div>
+<div><dt>Analyzer</dt><dd>0.2.0 · schema ghostaudit.report/2</dd></div>
+</dl>
+<div class="sensors"><span class="sensor on">Network: available</span><span class="sensor on">Console errors: available</span><span class="sensor on">Page exceptions: available</span><span class="sensor on">Dialogs: available</span><span class="sensor on">Downloads: available</span><span class="sensor on">Popups: available</span><span class="sensor on">DOM changes: available</span><span class="sensor on">Stored data: available</span><span class="sensor on">Screenshots: available</span></div>
+<ul class="plain"><li>3 JSX controls in the scanned routes&#39; source were not visible on first load (for example inside closed drawers). They were not tested and are not findings.</li><li>Effects later than the observation window, background jobs and unapproved multi-step flows are not observed. Clipboard writes are detected as events; their content is never read.</li></ul>
+</section>
+</main>
+<dialog id="lightbox" aria-label="Screenshot preview"><form method="dialog"><button class="btn close" aria-label="Close preview">Close</button></form><img alt="Enlarged screenshot"></dialog>
+<script>(() => {
+  const body = document.body
+  const rows = Array.from(document.querySelectorAll('.row'))
+  const details = new Map(Array.from(document.querySelectorAll('.detail')).map(d => [d.dataset.id, d]))
+  const q = document.getElementById('q')
+  const mq = window.matchMedia('(max-width: 759px)')
+  let filter = body.dataset.filter || 'all'
+  let selected = null
+  let listScroll = 0
+  let lastShotBtn = null
+
+  function parseHash() {
+    const h = decodeURIComponent(location.hash.slice(1))
+    const parts = h.split('/')
+    return { id: parts[0], attempt: parts[1] ? Number(parts[1]) : null }
+  }
+  function visibleRows() { return rows.filter(r => !r.parentElement.hidden) }
+  function applyFilter() {
+    const term = q ? q.value.trim().toLowerCase() : ''
+    document.querySelectorAll('.filter').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.filter === filter)))
+    let n = 0
+    for (const r of rows) {
+      const ok = (filter === 'all' || r.dataset.group === filter) && (!term || r.dataset.search.includes(term))
+      r.parentElement.hidden = !ok
+      if (ok) n++
+    }
+    const fe = document.getElementById('filtered-empty')
+    if (fe) fe.hidden = n > 0
+  }
+  function showAttempt(d, idx) {
+    const tabs = d.querySelectorAll('.tab')
+    if (!d.querySelector('.attempt[data-attempt="' + idx + '"]')) return
+    tabs.forEach(t => t.setAttribute('aria-selected', String(Number(t.dataset.tab) === idx)))
+    d.querySelectorAll('.attempt').forEach(p => { p.hidden = Number(p.dataset.attempt) !== idx })
+  }
+  function select(id, opts) {
+    opts = opts || {}
+    const d = details.get(id)
+    if (!d) return false
+    details.forEach((el, k) => { el.hidden = k !== id })
+    rows.forEach(r => r.setAttribute('aria-current', String(r.dataset.id === id)))
+    selected = id
+    if (opts.attempt) showAttempt(d, opts.attempt)
+    if (opts.updateHash !== false) history.replaceState(null, '', '#' + id + (opts.attempt ? '/' + opts.attempt : ''))
+    if (mq.matches && opts.open) {
+      listScroll = window.scrollY
+      body.classList.add('show-detail')
+      window.scrollTo(0, 0)
+      d.focus({ preventScroll: true })
+    }
+    return true
+  }
+  function back() {
+    body.classList.remove('show-detail')
+    window.scrollTo(0, listScroll)
+    const row = rows.find(r => r.dataset.id === selected)
+    if (row) row.focus({ preventScroll: true })
+  }
+
+  rows.forEach(r => {
+    r.addEventListener('click', e => { e.preventDefault(); select(r.dataset.id, { open: true }) })
+    r.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+      e.preventDefault()
+      const vis = visibleRows()
+      const i = vis.indexOf(r) + (e.key === 'ArrowDown' ? 1 : -1)
+      if (vis[i]) { vis[i].focus(); if (!mq.matches) select(vis[i].dataset.id) }
+    })
+  })
+  document.querySelectorAll('.filter').forEach(b => b.addEventListener('click', () => { filter = b.dataset.filter; applyFilter() }))
+  if (q) q.addEventListener('input', applyFilter)
+  const clear = document.getElementById('clear-filters')
+  if (clear) clear.addEventListener('click', () => { filter = 'all'; if (q) q.value = ''; applyFilter(); if (q) q.focus() })
+  document.querySelectorAll('[data-back]').forEach(b => b.addEventListener('click', back))
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    const d = t.closest('.detail')
+    const idx = Number(t.dataset.tab)
+    showAttempt(d, idx)
+    history.replaceState(null, '', '#' + d.dataset.id + '/' + idx)
+  }))
+  document.querySelectorAll('[role=tablist]').forEach(list => list.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+    const tabs = Array.from(list.querySelectorAll('.tab'))
+    const i = tabs.indexOf(document.activeElement)
+    const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]
+    if (next) { next.focus(); next.click() }
+  }))
+  const lb = document.getElementById('lightbox')
+  document.querySelectorAll('.shot-btn').forEach(b => b.addEventListener('click', () => {
+    if (!lb || typeof lb.showModal !== 'function') { window.open(b.dataset.full); return }
+    lastShotBtn = b
+    lb.querySelector('img').src = b.dataset.full
+    lb.querySelector('img').alt = b.getAttribute('aria-label').replace('Enlarge ', '')
+    lb.showModal()
+  }))
+  if (lb) {
+    lb.addEventListener('click', e => { if (e.target === lb) lb.close() })
+    lb.addEventListener('close', () => { if (lastShotBtn) lastShotBtn.focus() })
+  }
+  document.querySelectorAll('.copy').forEach(b => b.addEventListener('click', () => {
+    const text = b.dataset.copy
+    const fallback = () => {
+      const box = b.closest('.detail').querySelector('.copy-fallback')
+      const ta = box.querySelector('textarea')
+      ta.value = text
+      box.hidden = false
+      ta.focus()
+      ta.select()
+    }
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) return fallback()
+      navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy repro' }, 1600) }, fallback)
+    } catch (e) { fallback() }
+  }))
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && body.classList.contains('show-detail') && !(lb && lb.open)) back()
+  })
+  window.addEventListener('hashchange', () => {
+    const h = parseHash()
+    if (h.id && details.has(h.id)) select(h.id, { attempt: h.attempt, updateHash: false, open: true })
+  })
+
+  applyFilter()
+  const h = parseHash()
+  if (h.id && details.has(h.id)) {
+    const row = rows.find(r => r.dataset.id === h.id)
+    if (row && row.parentElement.hidden) { filter = 'all'; applyFilter() }
+    select(h.id, { attempt: h.attempt, updateHash: false, open: mq.matches })
+  } else if (body.dataset.initial) {
+    select(body.dataset.initial, { updateHash: false })
+  }
+})()</script>
+</body></html>

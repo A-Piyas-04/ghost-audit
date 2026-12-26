@@ -123,12 +123,12 @@ export function classify(control: SourceControl | null, match: SourceMatch, atte
   return { kind, kindReason, chain, verdict: v, question, rationale, limitation }
 }
 
-export function reproSteps(route: string, locator: ControlLocator, readySelector: string, windowMs: number): string[] {
+export function reproSteps(route: string, locator: ControlLocator, readySelector: string, windowMs: number, scanMode: 'browser' | 'deep' = 'deep'): string[] {
   const how = locator.strategy === 'testid' ? `[data-testid="${locator.testId}"] (${locator.role} “${locator.name}”)` : `${locator.role} named “${locator.name}”`
   return [
-    'Start the fixture with a freshly reset seed (npm run audit:demo does this).',
+    scanMode === 'deep' ? 'Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).' : 'Start the opted-in app; browser mode does not reset server state, so earlier actions may affect the result.',
     `Open ${route} in a new browser context and wait for ${readySelector}.`,
     `Click ${how} once.`,
-    `Watch for ${windowMs} ms: network panel, URL, dialogs, downloads, visible text and the fixture store.`,
+    `Watch for ${windowMs} ms: network panel, URL, dialogs, downloads, visible text${scanMode === 'deep' ? ' and the stored data' : ''}.`,
   ]
 }

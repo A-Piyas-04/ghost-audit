@@ -38,3 +38,5 @@ desktop.ini
 dist/
 .ghostaudit/
 ghostaudit-reports/
+dashboard-artifacts/
+benchmarks/out/

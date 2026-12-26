@@ -1,0 +1,16 @@
+{
+  "project": "My Next.js app",
+  "scanMode": "browser",
+  "mode": "disposable-fixture",
+  "origin": "http://127.0.0.1:3000",
+  "routes": ["/", "/settings"],
+  "sourceRoot": "./src",
+  "readySelector": "[data-audit-ready=true]",
+  "interactions": {
+    "allow": ["[data-ghostaudit-safe]", "nav a"]
+  },
+  "exclude": ["[data-audit-skip]"],
+  "outDir": "./ghostaudit-reports",
+  "formats": ["json", "html", "md"],
+  "policy": { "failOn": "none", "minSeverity": "medium", "minConfidence": "medium" }
+}

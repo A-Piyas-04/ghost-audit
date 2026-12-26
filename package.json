@@ -12,7 +12,7 @@
     "README.md",
     "CHANGELOG.md",
     "SECURITY.md",
-    "docs/"
+    "docs/*.md"
   ],
   "engines": {
     "node": ">=22.5"
@@ -24,31 +24,41 @@
     "scan": "tsx src/cli/scan.ts",
     "fixture:start": "tsx src/cli/fixture-start.ts",
     "render": "tsx src/cli/render.ts",
-    "check": "tsc -p tsconfig.json --noEmit && node --import tsx --test tests/*.test.mjs tests/*.test.ts",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p dashboard-ui/tsconfig.json && node --import tsx --test tests/*.test.mjs tests/*.test.ts",
     "verify": "tsx tests/e2e/verify.ts",
     "audit:taskpad": "tsx src/cli/audit-taskpad.ts",
     "ghostaudit": "tsx src/cli/bin.ts",
     "build": "node scripts/build.mjs",
     "dashboard:build": "vite build --config dashboard-ui/vite.config.ts",
     "dashboard:dev": "tsx src/cli/bin.ts dashboard --config ghost.config.json",
-    "pack:smoke": "node scripts/pack-smoke.mjs"
+    "pack:smoke": "node scripts/pack-smoke.mjs",
+    "verify:postgres": "tsx tests/e2e/postgres.ts",
+    "dashboard:test": "tsx tests/dashboard/ui.ts",
+    "bench": "tsx benchmarks/run.ts",
+    "bench:aggregate": "tsx benchmarks/aggregate.ts",
+    "docs:rules": "tsx scripts/docs-rules.ts"
   },
   "dependencies": {
     "playwright": "1.66.1",
     "ts-morph": "29.1.1"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
     "@types/node": "22.20.8",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "ajv": "8.21.0",
     "esbuild": "0.28.2",
+    "lucide-react": "1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
     "tsx": "4.23.16",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "vite": "8.4.6"
   },
   "optionalDependencies": {
     "pg": "8.23.1"

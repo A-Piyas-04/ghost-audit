@@ -1,0 +1,14 @@
+name: Feature request
+description: A new rule, adapter, framework or workflow.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: { label: Problem, description: "What silent failure or workflow gap are you hitting?" }
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes: { label: Observable evidence, description: "What could a browser or store actually observe that distinguishes broken from working?" }
+  - type: textarea
+    id: alternatives
+    attributes: { label: Alternatives considered }

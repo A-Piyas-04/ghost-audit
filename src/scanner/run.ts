@@ -460,7 +460,7 @@ export async function scan(opts: ScanOptions): Promise<ScanOutcome> {
         const m = index ? matchSource({ route: c.route, role: c.locator.role, name: c.locator.name, testId: c.locator.testId ?? null }, index) : null
         const match = m?.match ?? { method: 'none' as const, status: 'UNRESOLVED' as const, candidates: 0, note: 'no source index' }
         const cl = classify(m?.control ?? null, match, attempts, config.windowMs)
-        const repro = reproSteps(c.route, c.locator, config.readySelector, config.windowMs)
+        const repro = reproSteps(c.route, c.locator, config.readySelector, config.windowMs, config.scanMode === 'browser' ? 'browser' : 'deep')
         if (c.setup?.length) repro.splice(2, 0, ...c.setup.map((st, k) => `Prerequisite ${k + 1}: ${st.kind === 'click' ? `click “${sanitizeText(st.label, 40)}”` : st.kind === 'fill' ? `fill test ID ${st.testId}` : st.kind === 'check' ? `check test ID ${st.testId}` : `select in test ID ${st.testId}`}.`))
         const result: ControlResult = {
           id: c.id,

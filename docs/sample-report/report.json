@@ -1,0 +1,2170 @@
+{
+  "schema": "ghostaudit.report/2",
+  "run": {
+    "runId": "20261226T202622Z-5419af",
+    "project": "Harbor Clinic Portal (demo fixture, broken)",
+    "startedAt": "2026-12-26T20:26:22.957Z",
+    "durationMs": 37638,
+    "status": "complete",
+    "partialReason": null,
+    "mode": "disposable-fixture",
+    "adapter": "fixture-json",
+    "origin": "http://127.0.0.1:3417",
+    "routes": [
+      "/tasks"
+    ],
+    "analyzerVersion": "0.2.0",
+    "timing": {
+      "windowMs": 1800,
+      "baselineMs": 500,
+      "actionTimeoutMs": 3000,
+      "attemptCapMs": 21800,
+      "repeatSilent": 1
+    },
+    "order": "discovery",
+    "sensors": {
+      "network": true,
+      "console": true,
+      "pageErrors": true,
+      "dialogs": true,
+      "downloads": true,
+      "popups": true,
+      "dom": true,
+      "storage": true,
+      "screenshots": true
+    },
+    "handshake": {
+      "ok": true,
+      "fixture": "ghostaudit-demo-board",
+      "detail": "nonce, mode and storage matched"
+    },
+    "scanMode": "deep",
+    "isolation": "full",
+    "projectId": "harbor-clinic-portal",
+    "scannerVersion": "0.2.0",
+    "ruleVersions": {
+      "GA001": 1,
+      "GA002": 1,
+      "GA003": 1,
+      "GA004": 1,
+      "GA005": 1,
+      "GA006": 1,
+      "GA007": 1,
+      "GA008": 1,
+      "GA009": 1,
+      "GA010": 1
+    },
+    "fingerprintVersion": "fp1",
+    "git": {
+      "revision": "f8e65f34a7933052ae4ac3d989d54efdfc761fd5",
+      "branch": "main",
+      "dirty": true
+    },
+    "adapterCapabilities": {
+      "identity": true,
+      "reset": true,
+      "snapshot": true,
+      "diff": true,
+      "cleanup": false,
+      "resetVerification": true
+    },
+    "explore": {
+      "depth": 1,
+      "maxControlsPerRoute": 30,
+      "budgetMs": 600000
+    },
+    "expectations": 0,
+    "configScope": {
+      "routes": [
+        "/tasks"
+      ],
+      "exclude": [
+        "[data-audit-skip]"
+      ],
+      "maxControls": 30
+    }
+  },
+  "coverage": {
+    "discovered": 10,
+    "eligible": 8,
+    "tested": 8,
+    "attempts": 11,
+    "skipped": 2,
+    "inconclusive": 0,
+    "sourceControls": 20,
+    "sourceControlsNotSeen": 3,
+    "unavailable": 0,
+    "bounded": 0
+  },
+  "counts": {
+    "LIKELY_INERT": 1,
+    "POSSIBLE_RUNTIME_GAP": 1,
+    "ERROR_OBSERVED": 1,
+    "EFFECT_OBSERVED": 4,
+    "REVIEW": 1,
+    "INCONCLUSIVE": 0
+  },
+  "exclusions": [
+    {
+      "route": "/tasks",
+      "role": "button",
+      "label": "Invite",
+      "testId": "toolbar-invite",
+      "reason": "disabled",
+      "detail": "control is disabled"
+    },
+    {
+      "route": "/tasks",
+      "role": "button",
+      "label": "Delete task",
+      "testId": "task-delete",
+      "reason": "policy-destructive",
+      "detail": "label matches the destructive safety rule"
+    }
+  ],
+  "results": [
+    {
+      "id": "c-ac4ebc9b8fdd",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Sync tasks",
+      "locator": {
+        "strategy": "testid",
+        "testId": "toolbar-sync",
+        "role": "button",
+        "name": "Sync tasks"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 33,
+        "candidates": 1,
+        "note": "unique literal data-testid \"toolbar-sync\""
+      },
+      "kind": "REACHES_SINK",
+      "kindReason": "Reachable fetch request syntax at components/Toolbar.tsx:15. A guard at line 13 may return before it runs.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/Toolbar.tsx",
+          "line": 33,
+          "text": "onClick={syncTasks}"
+        },
+        {
+          "kind": "function",
+          "file": "components/Toolbar.tsx",
+          "line": 12,
+          "text": "syncTasks()"
+        },
+        {
+          "kind": "guard",
+          "file": "components/Toolbar.tsx",
+          "line": 13,
+          "text": "if (!integration.enabled) return",
+          "note": "early return; may prevent the rest of the handler"
+        },
+        {
+          "kind": "setter",
+          "file": "components/Toolbar.tsx",
+          "line": 14,
+          "text": "setSyncState('Syncing…')",
+          "note": "React state setter"
+        },
+        {
+          "kind": "sink",
+          "file": "components/Toolbar.tsx",
+          "line": 15,
+          "text": "fetch('/api/sync', { method: 'POST' })",
+          "note": "fetch request"
+        },
+        {
+          "kind": "setter",
+          "file": "components/Toolbar.tsx",
+          "line": 17,
+          "text": "setSyncState(`Synced ${body.synced} tasks`)",
+          "note": "React state setter"
+        }
+      ],
+      "verdict": "POSSIBLE_RUNTIME_GAP",
+      "question": "The handler references fetch. Neither click sent a request or changed the visible page.",
+      "rationale": [
+        "A guard (if (!integration.enabled) return) at components/Toolbar.tsx:13 can return before the fetch request. Whether it did is inferred from the quiet windows, not observed directly.",
+        "Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms."
+      ],
+      "limitation": "Static reachability is syntax only; the observed silence could also be an effect slower than the window or one outside the sensors.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-sync\"] (button “Sync tasks”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:25.954Z",
+          "durationMs": 3008,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 3
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": -425,
+              "phase": "baseline",
+              "type": "request",
+              "category": "noise",
+              "detail": "GET /help?… (framework prefetch)"
+            },
+            {
+              "t": -372,
+              "phase": "baseline",
+              "type": "request",
+              "category": "noise",
+              "detail": "GET /help?… (framework prefetch)"
+            }
+          ],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/ea736a5f4b-1-before.png",
+            "after": "shots/ea736a5f4b-1-after.png"
+          },
+          "requests": [
+            {
+              "t": -425,
+              "phase": "baseline",
+              "method": "GET",
+              "path": "/help?…",
+              "resourceType": "fetch",
+              "status": 200,
+              "outcome": "ok",
+              "relevance": "framework",
+              "equivalenceKey": "k1"
+            },
+            {
+              "t": -372,
+              "phase": "baseline",
+              "method": "GET",
+              "path": "/help?…",
+              "resourceType": "fetch",
+              "status": 200,
+              "outcome": "ok",
+              "relevance": "framework",
+              "equivalenceKey": "k2"
+            }
+          ],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        },
+        {
+          "index": 2,
+          "startedAt": "2026-12-26T20:26:28.963Z",
+          "durationMs": 2970,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 4
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/ea736a5f4b-2-before.png",
+            "after": "shots/ea736a5f4b-2-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-e75c54ed68f1",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Export CSV",
+      "locator": {
+        "strategy": "testid",
+        "testId": "toolbar-export",
+        "role": "button",
+        "name": "Export CSV"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 36,
+        "candidates": 1,
+        "note": "unique literal data-testid \"toolbar-export\""
+      },
+      "kind": "NO_HANDLER",
+      "kindReason": "No click binding, native link, form submission, label or toggle default applies.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/Toolbar.tsx",
+          "line": 36,
+          "text": "<button type=\"button\" className=\"btn\" data-testid=\"toolbar-export\">",
+          "note": "no onClick binding"
+        }
+      ],
+      "verdict": "LIKELY_INERT",
+      "question": "No click handler is bound in source. Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms.",
+      "rationale": [],
+      "limitation": "A listener attached outside the analyzed JSX (for example via addEventListener) would not be seen statically.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-export\"] (button “Export CSV”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:31.936Z",
+          "durationMs": 3069,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 4
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/33f4975775-1-before.png",
+            "after": "shots/33f4975775-1-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        },
+        {
+          "index": 2,
+          "startedAt": "2026-12-26T20:26:35.006Z",
+          "durationMs": 3012,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 4
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/33f4975775-2-before.png",
+            "after": "shots/33f4975775-2-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-b9b96cd6c97a",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Download sample",
+      "locator": {
+        "strategy": "testid",
+        "testId": "toolbar-sample",
+        "role": "button",
+        "name": "Download sample"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 39,
+        "candidates": 1,
+        "note": "unique literal data-testid \"toolbar-sample\""
+      },
+      "kind": "UNRESOLVED",
+      "kindReason": "Cannot follow: unknown call URL.createObjectURL(); unknown call document.createElement(); assignment to a.href.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/Toolbar.tsx",
+          "line": 39,
+          "text": "onClick={downloadSample}"
+        },
+        {
+          "kind": "function",
+          "file": "components/Toolbar.tsx",
+          "line": 20,
+          "text": "downloadSample()"
+        }
+      ],
+      "verdict": "EFFECT_OBSERVED",
+      "question": "The click produced an observable effect: download started.",
+      "rationale": [
+        "An observed effect does not prove the business outcome is correct."
+      ],
+      "limitation": "Only effects inside the observation window and visible to the sensors are considered.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-sample\"] (button “Download sample”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:38.019Z",
+          "durationMs": 3058,
+          "complete": true,
+          "effect": true,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "observed: download started"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 4
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": 71,
+              "phase": "window",
+              "type": "download",
+              "category": "effect",
+              "detail": "task-import-sample.csv"
+            }
+          ],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/ac8c71e724-1-before.png",
+            "after": "shots/ac8c71e724-1-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-320c23e95d82",
+      "route": "/tasks",
+      "role": "link",
+      "label": "Help",
+      "locator": {
+        "strategy": "testid",
+        "testId": "nav-help",
+        "role": "link",
+        "name": "Help"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 50,
+        "candidates": 1,
+        "note": "unique literal data-testid \"nav-help\""
+      },
+      "kind": "REACHES_SINK",
+      "kindReason": "Native link: the browser navigates to its href.",
+      "chain": [
+        {
+          "kind": "native",
+          "file": "components/Toolbar.tsx",
+          "line": 50,
+          "text": "href=\"/help\"",
+          "note": "native link navigation"
+        }
+      ],
+      "verdict": "EFFECT_OBSERVED",
+      "question": "The click produced an observable effect: URL changed, page content changed, visible text changed, control state changed.",
+      "rationale": [
+        "An observed effect does not prove the business outcome is correct."
+      ],
+      "limitation": "Only effects inside the observation window and visible to the sensors are considered.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"nav-help\"] (link “Help”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:41.078Z",
+          "durationMs": 3017,
+          "complete": true,
+          "effect": true,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "observed: URL changed, page content changed, visible text changed, control state changed"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 7
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/help",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 1,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": 86,
+              "phase": "window",
+              "type": "navigation",
+              "category": "info",
+              "detail": "/help"
+            },
+            {
+              "t": 106,
+              "phase": "window",
+              "type": "dom change",
+              "category": "effect",
+              "detail": "removed: Harbor Clinic Portal · Tasks (fixture) | added: Harbor Clinic Portal · Tasks (fixture) | removed: P-7 · Patient intake betaHarbor Clinic PortalControlled test fixtureSync tasksE… (+1)"
+            }
+          ],
+          "diff": {
+            "textAdded": [
+              "HELP",
+              "Working with the task board",
+              "Tasks are grouped by milestone. The Up next card shows the task the team agreed to finish first.",
+              "This board runs against seeded fixture data on your machine. Nothing here reaches a real clinic system.",
+              "Back to tasks"
+            ],
+            "textRemoved": [
+              "P-7 · PATIENT INTAKE BETA",
+              "Harbor Clinic Portal",
+              "Controlled test fixture",
+              "Sync tasks",
+              "Export CSV",
+              "Download sample",
+              "6 tasks",
+              "Invite"
+            ],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [
+              "toolbar-sync: disabled=false → ∅",
+              "toolbar-export: disabled=false → ∅",
+              "toolbar-sample: disabled=false → ∅",
+              "toolbar-invite: disabled=true → ∅",
+              "task-open: disabled=false → ∅",
+              "task-complete: disabled=false → ∅",
+              "task-delete: disabled=false → ∅",
+              "preview-refresh: disabled=false → ∅"
+            ],
+            "transient": [
+              "Harbor Clinic Portal · Tasks (fixture)",
+              "HELP Working with the task board Tasks are grouped by milestone. The Up next ca…"
+            ]
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/4af0d2fe68-1-before.png",
+            "after": "shots/4af0d2fe68-1-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-1bc3544036c3",
+      "route": "/tasks",
+      "role": "button",
+      "label": "View details",
+      "locator": {
+        "strategy": "testid",
+        "testId": "task-open",
+        "role": "button",
+        "name": "View details"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/UpNextCard.tsx",
+        "line": 33,
+        "candidates": 1,
+        "note": "unique literal data-testid \"task-open\""
+      },
+      "kind": "UNRESOLVED",
+      "kindReason": "Cannot follow: calls prop callback onOpen().",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/UpNextCard.tsx",
+          "line": 33,
+          "text": "onClick={() => onOpen()}"
+        },
+        {
+          "kind": "stop",
+          "file": "components/UpNextCard.tsx",
+          "line": 33,
+          "text": "onOpen()",
+          "note": "prop callback; not followed"
+        }
+      ],
+      "verdict": "EFFECT_OBSERVED",
+      "question": "The click produced an observable effect: page content changed, dialog presence changed, visible text changed, control state changed.",
+      "rationale": [
+        "An observed effect does not prove the business outcome is correct."
+      ],
+      "limitation": "Only effects inside the observation window and visible to the sensors are considered.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"task-open\"] (button “View details”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:44.096Z",
+          "durationMs": 2931,
+          "complete": true,
+          "effect": true,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "observed: page content changed, dialog presence changed, visible text changed, control state changed"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 6
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 1,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": 55,
+              "phase": "window",
+              "type": "dom change",
+              "category": "effect",
+              "detail": "added: T-104 Close Accessibility pass on the intake wizard Status In progress Owner Mi…"
+            }
+          ],
+          "diff": {
+            "textAdded": [
+              "In progress",
+              "Accessibility pass on the intake wizard",
+              "T-104",
+              "Close",
+              "Status",
+              "Owner",
+              "Mina T.",
+              "Priority"
+            ],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 1,
+            "stateChanges": [
+              "drawer-close: ∅ → disabled=false"
+            ],
+            "transient": [
+              "T-104 Close Accessibility pass on the intake wizard Status In progress Owner Mi…"
+            ]
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/3fa7356fe8-1-before.png",
+            "after": "shots/3fa7356fe8-1-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-484fc6ae3588",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Mark complete",
+      "locator": {
+        "strategy": "testid",
+        "testId": "task-complete",
+        "role": "button",
+        "name": "Mark complete"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/UpNextCard.tsx",
+        "line": 36,
+        "candidates": 1,
+        "note": "unique literal data-testid \"task-complete\""
+      },
+      "kind": "REACHES_SINK",
+      "kindReason": "Reachable fetch request syntax at components/UpNextCard.tsx:7.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/UpNextCard.tsx",
+          "line": 36,
+          "text": "onClick={markComplete}"
+        },
+        {
+          "kind": "function",
+          "file": "components/UpNextCard.tsx",
+          "line": 6,
+          "text": "markComplete()"
+        },
+        {
+          "kind": "sink",
+          "file": "components/UpNextCard.tsx",
+          "line": 7,
+          "text": "fetch(`/api/tasks/${task.id}`, { method: 'PATCH', headers: { 'content-type': 'application…",
+          "note": "fetch request"
+        },
+        {
+          "kind": "stop",
+          "file": "components/UpNextCard.tsx",
+          "line": 14,
+          "text": "onUpdated(body.task)",
+          "note": "prop callback; not followed"
+        }
+      ],
+      "verdict": "EFFECT_OBSERVED",
+      "question": "The click produced an observable effect: page content changed, visible text changed, control state changed, stored fields changed.",
+      "rationale": [
+        "Stored data changed: revision 0 → 1, tasks[T-104].status in_progress → done.",
+        "An observed effect does not prove the business outcome is correct."
+      ],
+      "limitation": "Only effects inside the observation window and visible to the sensors are considered.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"task-complete\"] (button “Mark complete”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:47.028Z",
+          "durationMs": 3001,
+          "complete": true,
+          "effect": true,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "observed: page content changed, visible text changed, control state changed, stored fields changed"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 6
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 1,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 1,
+            "fieldDeltas": 2
+          },
+          "timeline": [
+            {
+              "t": 78,
+              "phase": "window",
+              "type": "http",
+              "category": "activity",
+              "detail": "PATCH /api/tasks/T-104 → 200"
+            },
+            {
+              "t": 82,
+              "phase": "window",
+              "type": "dom change",
+              "category": "effect",
+              "detail": "text: 2 | text: Done | text: Done (+1)"
+            }
+          ],
+          "diff": {
+            "textAdded": [
+              "2 of 6 done",
+              "T-104 Accessibility pass on the intake wizardhigh Mina T. Done 2027-01-14",
+              "Done"
+            ],
+            "textRemoved": [
+              "1 of 6 done",
+              "T-104 Accessibility pass on the intake wizardhigh Mina T. In progress 2027-01-14",
+              "In progress"
+            ],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [
+              "task-complete: disabled=false → disabled=true"
+            ],
+            "transient": []
+          },
+          "fieldDeltas": [
+            {
+              "path": "revision",
+              "change": "changed",
+              "from": "0",
+              "to": "1"
+            },
+            {
+              "path": "tasks[T-104].status",
+              "change": "changed",
+              "from": "in_progress",
+              "to": "done"
+            }
+          ],
+          "shots": {
+            "before": "shots/8a1da4fed7-1-before.png",
+            "after": "shots/8a1da4fed7-1-after.png"
+          },
+          "requests": [
+            {
+              "t": 34,
+              "phase": "window",
+              "method": "PATCH",
+              "path": "/api/tasks/T-104",
+              "resourceType": "fetch",
+              "status": 200,
+              "outcome": "ok",
+              "relevance": "action",
+              "equivalenceKey": "k1"
+            }
+          ],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-b35492bdbbef",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Refresh preview",
+      "locator": {
+        "strategy": "testid",
+        "testId": "preview-refresh",
+        "role": "button",
+        "name": "Refresh preview"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/PreviewCard.tsx",
+        "line": 16,
+        "candidates": 1,
+        "note": "unique literal data-testid \"preview-refresh\""
+      },
+      "kind": "UNRESOLVED",
+      "kindReason": "Cannot follow: callback \"onRefresh\" is supplied through a prop.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/PreviewCard.tsx",
+          "line": 16,
+          "text": "onClick={onRefresh}"
+        },
+        {
+          "kind": "stop",
+          "file": "components/PreviewCard.tsx",
+          "line": 16,
+          "text": "onRefresh",
+          "note": "callback supplied through a prop; not followed"
+        }
+      ],
+      "verdict": "REVIEW",
+      "question": "Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms, but the source does not show whether it should (UNRESOLVED).",
+      "rationale": [],
+      "limitation": "Needs a developer to judge intent; GhostAudit does not know what this control is supposed to do.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"preview-refresh\"] (button “Refresh preview”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:50.030Z",
+          "durationMs": 3188,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 10
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/0f8b59c92c-1-before.png",
+            "after": "shots/0f8b59c92c-1-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        },
+        {
+          "index": 2,
+          "startedAt": "2026-12-26T20:26:53.219Z",
+          "durationMs": 3047,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 5
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/0f8b59c92c-2-before.png",
+            "after": "shots/0f8b59c92c-2-after.png"
+          },
+          "requests": [],
+          "notifications": [],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    },
+    {
+      "id": "c-f19449eb549f",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Save preferences",
+      "locator": {
+        "strategy": "testid",
+        "testId": "prefs-save",
+        "role": "button",
+        "name": "Save preferences"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/PreferencesPanel.tsx",
+        "line": 34,
+        "candidates": 1,
+        "note": "unique literal data-testid \"prefs-save\""
+      },
+      "kind": "REACHES_SINK",
+      "kindReason": "Reachable fetch request syntax at components/PreferencesPanel.tsx:9.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 34,
+          "text": "onClick={savePreferences}"
+        },
+        {
+          "kind": "function",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 8,
+          "text": "savePreferences()"
+        },
+        {
+          "kind": "sink",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 9,
+          "text": "fetch('/api/preferences', { method: 'POST', headers: { 'content-type': 'application/json'…",
+          "note": "fetch request"
+        },
+        {
+          "kind": "stop",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 14,
+          "text": "onNotice('Preferences saved')",
+          "note": "prop callback; not followed"
+        }
+      ],
+      "verdict": "ERROR_OBSERVED",
+      "question": "POST /api/preferences → 500 while the page showed “Preferences saved”.",
+      "rationale": [
+        "2 error events observed inside the window across 1 attempt.",
+        "The visible page changed, so a user may believe the action succeeded.",
+        "No stored field changed."
+      ],
+      "limitation": "Errors are attributed by time window; a concurrent background failure would look the same.",
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"prefs-save\"] (button “Save preferences”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T20:26:56.268Z",
+          "durationMs": 3002,
+          "complete": true,
+          "effect": true,
+          "error": true,
+          "ambiguous": false,
+          "reasons": [
+            "error: http error POST /api/preferences → 500",
+            "error: console error Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+            "observed: page content changed, visible text changed"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 6
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 1,
+            "failedRequests": 1,
+            "pageErrors": 0,
+            "consoleErrors": 1,
+            "domChanges": 1,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": 75,
+              "phase": "window",
+              "type": "http error",
+              "category": "error",
+              "detail": "POST /api/preferences → 500"
+            },
+            {
+              "t": 76,
+              "phase": "window",
+              "type": "console error",
+              "category": "error",
+              "detail": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+            },
+            {
+              "t": 77,
+              "phase": "window",
+              "type": "dom change",
+              "category": "effect",
+              "detail": "added: Preferences saved"
+            }
+          ],
+          "diff": {
+            "textAdded": [
+              "Preferences saved"
+            ],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": "shots/8faab9b53c-1-before.png",
+            "after": "shots/8faab9b53c-1-after.png"
+          },
+          "requests": [
+            {
+              "t": 46,
+              "phase": "window",
+              "method": "POST",
+              "path": "/api/preferences",
+              "resourceType": "fetch",
+              "status": 500,
+              "outcome": "http-error",
+              "relevance": "action",
+              "equivalenceKey": "k1"
+            }
+          ],
+          "notifications": [
+            {
+              "t": 77,
+              "text": "Preferences saved",
+              "tone": "success",
+              "source": "live-region"
+            }
+          ],
+          "busy": {
+            "before": 0,
+            "atDeadline": 0,
+            "after": 0,
+            "deadlineMs": 1000,
+            "enteredAtMs": null
+          },
+          "expectationChecks": [],
+          "clipboardWrites": 0,
+          "setup": null
+        }
+      ]
+    }
+  ],
+  "findings": [
+    {
+      "id": "f-1",
+      "ruleId": "GA002",
+      "ruleVersion": 1,
+      "title": "Possible runtime execution gap",
+      "severity": "high",
+      "confidence": "medium",
+      "assertion": "inferred",
+      "route": "/tasks",
+      "controlId": "c-ac4ebc9b8fdd",
+      "controlKey": "tid:toolbar-sync",
+      "controlKeyDurability": "testid",
+      "controlLabel": "Sync tasks",
+      "source": {
+        "file": "components/Toolbar.tsx",
+        "line": 33
+      },
+      "evidence": [
+        {
+          "controlId": "c-ac4ebc9b8fdd",
+          "kind": "chain",
+          "note": "sink components/Toolbar.tsx:15"
+        },
+        {
+          "controlId": "c-ac4ebc9b8fdd",
+          "kind": "chain",
+          "note": "guard components/Toolbar.tsx:13"
+        },
+        {
+          "controlId": "c-ac4ebc9b8fdd",
+          "attempt": 1,
+          "kind": "attempt",
+          "note": "no activity in window"
+        },
+        {
+          "controlId": "c-ac4ebc9b8fdd",
+          "attempt": 2,
+          "kind": "attempt",
+          "note": "no activity in window"
+        }
+      ],
+      "explanation": "Source can reach fetch request at components/Toolbar.tsx:15, but 2 clean attempts observed no corresponding activity. A guard (if (!integration.enabled) return) sits on the path; its presence alone does not prove it caused the silence.",
+      "related": [],
+      "limitations": [
+        "Static reachability is syntax only; the effect may be slower than the window or outside the sensors."
+      ],
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-sync\"] (button “Sync tasks”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "repair": "Trace the handler from the binding to the sink shown in the chain and check each guard, flag and early return on the way. Confirm the configuration the guard depends on is present in this environment.",
+      "fingerprint": "fp1:2fe23fffe5068c313d42",
+      "fingerprintCollision": false,
+      "attempts": 2,
+      "suppressed": null
+    },
+    {
+      "id": "f-2",
+      "ruleId": "GA001",
+      "ruleVersion": 1,
+      "title": "Inert interaction",
+      "severity": "medium",
+      "confidence": "high",
+      "assertion": "inferred",
+      "route": "/tasks",
+      "controlId": "c-e75c54ed68f1",
+      "controlKey": "tid:toolbar-export",
+      "controlKeyDurability": "testid",
+      "controlLabel": "Export CSV",
+      "source": {
+        "file": "components/Toolbar.tsx",
+        "line": 36
+      },
+      "evidence": [
+        {
+          "controlId": "c-e75c54ed68f1",
+          "kind": "chain",
+          "note": "No click binding, native link, form submission, label or toggle default applies."
+        },
+        {
+          "controlId": "c-e75c54ed68f1",
+          "attempt": 1,
+          "kind": "attempt",
+          "note": "no request, navigation, dialog, download, visible change or stored change in the window"
+        },
+        {
+          "controlId": "c-e75c54ed68f1",
+          "attempt": 2,
+          "kind": "attempt",
+          "note": "no request, navigation, dialog, download, visible change or stored change in the window"
+        }
+      ],
+      "explanation": "No click binding exists in source, and 2 clean attempts produced no request, navigation, dialog, download, visible change or stored change.",
+      "related": [],
+      "limitations": [
+        "Listeners attached outside the analyzed JSX would not be seen statically."
+      ],
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-export\"] (button “Export CSV”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "repair": "Bind the intended handler to this control, or remove or disable the control until the feature exists. If the action is intentionally a no-op, mark the control disabled or exclude it.",
+      "fingerprint": "fp1:84018dad3b4e557e3404",
+      "fingerprintCollision": false,
+      "attempts": 2,
+      "suppressed": null
+    },
+    {
+      "id": "f-3",
+      "ruleId": "GA004",
+      "ruleVersion": 1,
+      "title": "Apparent false success",
+      "severity": "high",
+      "confidence": "high",
+      "assertion": "observed",
+      "route": "/tasks",
+      "controlId": "c-f19449eb549f",
+      "controlKey": "tid:prefs-save",
+      "controlKeyDurability": "testid",
+      "controlLabel": "Save preferences",
+      "source": {
+        "file": "components/PreferencesPanel.tsx",
+        "line": 34
+      },
+      "evidence": [
+        {
+          "controlId": "c-f19449eb549f",
+          "attempt": 1,
+          "kind": "notification",
+          "t": 77,
+          "note": "Preferences saved"
+        },
+        {
+          "controlId": "c-f19449eb549f",
+          "attempt": 1,
+          "kind": "request",
+          "t": 46,
+          "note": "POST /api/preferences → 500"
+        },
+        {
+          "controlId": "c-f19449eb549f",
+          "attempt": 1,
+          "kind": "request",
+          "t": 46,
+          "note": "POST /api/preferences → 500"
+        }
+      ],
+      "explanation": "“Preferences saved” appeared at +77 ms while POST /api/preferences returned 500 at +46 ms.",
+      "related": [
+        {
+          "ruleId": "GA003",
+          "title": "Failed operation",
+          "explanation": "POST /api/preferences returned 500 46 ms after the click (1 of 1 attempts)."
+        }
+      ],
+      "limitations": [
+        "Success wording is classified with a configurable pattern list; unusual phrasing may be missed.",
+        "Attribution is by time window and request origin; a concurrent failure from another source would look the same."
+      ],
+      "repro": [
+        "Start the opted-in app from its freshly reset seed (the same reset the deep scan uses).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"prefs-save\"] (button “Save preferences”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the stored data."
+      ],
+      "repair": "Show the success message only after the response is confirmed successful; show an error state on failure. Fix the failing operation itself as well.",
+      "fingerprint": "fp1:fb1f80a0ae1cef22d15e",
+      "fingerprintCollision": false,
+      "attempts": 1,
+      "suppressed": null
+    }
+  ],
+  "ruleTrace": [
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is POSSIBLE_RUNTIME_GAP"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA002",
+      "outcome": "fired",
+      "reason": "Source can reach fetch request at components/Toolbar.tsx:15, but 2 clean attempts observed no corresponding activity. A guard (if (!integration.enabled) return) sits on the path; its presence alone does not prove it caused the silence."
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-ac4ebc9b8fdd",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA001",
+      "outcome": "fired",
+      "reason": "No click binding exists in source, and 2 clean attempts produced no request, navigation, dialog, download, visible change or stored change."
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is LIKELY_INERT"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-e75c54ed68f1",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-b9b96cd6c97a",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-320c23e95d82",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-1bc3544036c3",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is EFFECT_OBSERVED"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-484fc6ae3588",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is REVIEW"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is REVIEW"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA003",
+      "outcome": "not-applicable",
+      "reason": "no failed request in the window"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA004",
+      "outcome": "not-applicable",
+      "reason": "no success notification together with a relevant failure"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-b35492bdbbef",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA001",
+      "outcome": "not-applicable",
+      "reason": "verdict is ERROR_OBSERVED"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA002",
+      "outcome": "not-applicable",
+      "reason": "verdict is ERROR_OBSERVED"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA003",
+      "outcome": "grouped",
+      "reason": "grouped under GA004: POST /api/preferences returned 500 46 ms after the click (1 of 1 attempts)."
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA004",
+      "outcome": "fired",
+      "reason": "“Preferences saved” appeared at +77 ms while POST /api/preferences returned 500 at +46 ms."
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA005",
+      "outcome": "not-applicable",
+      "reason": "no persist expectation"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA006",
+      "outcome": "not-applicable",
+      "reason": "no busy state entered"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA007",
+      "outcome": "not-applicable",
+      "reason": "no repeated equivalent mutation"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA008",
+      "outcome": "not-applicable",
+      "reason": "no new page exception"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA009",
+      "outcome": "not-applicable",
+      "reason": "no navigation expectation; undeclared navigation is an observed effect"
+    },
+    {
+      "controlId": "c-f19449eb549f",
+      "ruleId": "GA010",
+      "outcome": "not-applicable",
+      "reason": "no expectWrite expectation"
+    }
+  ],
+  "advisories": [],
+  "warnings": [],
+  "notes": [
+    "3 JSX controls in the scanned routes' source were not visible on first load (for example inside closed drawers). They were not tested and are not findings.",
+    "Effects later than the observation window, background jobs and unapproved multi-step flows are not observed. Clipboard writes are detected as events; their content is never read."
+  ]
+}

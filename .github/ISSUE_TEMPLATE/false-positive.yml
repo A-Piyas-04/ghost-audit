@@ -1,0 +1,19 @@
+name: False positive / missed defect
+description: A rule fired on a working control, or stayed quiet on a broken one.
+labels: [rule-accuracy]
+body:
+  - type: input
+    id: rule
+    attributes: { label: Rule, placeholder: GA004 }
+    validations: { required: true }
+  - type: dropdown
+    id: kind
+    attributes: { label: Kind, options: [false positive, missed defect, wrong rule chosen] }
+    validations: { required: true }
+  - type: textarea
+    id: control
+    attributes: { label: The control, description: "What it does, and a minimal snippet if you can share one." }
+    validations: { required: true }
+  - type: textarea
+    id: trace
+    attributes: { label: Rule trace and signals, description: "From the finding's 'Why' section or report.json ruleTrace.", render: json }

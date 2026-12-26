@@ -516,7 +516,9 @@ export async function runAttempt(env: ProbeEnv, target: ProbeTarget, index: numb
           for (const w of e.expectWrite ?? []) {
             const b = getPath(before as Json, w.path)
             const a = getPath(fresh, w.path)
-            if (!a.found && !b.found) checks.push({ expectationId: e.id, kind: 'expect-write', outcome: 'unverifiable', detail: `stored path ${w.path} not found` })
+            const root = w.path.match(/^[^.[\]]+/)?.[0] ?? ''
+            if (!a.found && !b.found && !getPath(fresh, root).found) checks.push({ expectationId: e.id, kind: 'expect-write', outcome: 'unverifiable', detail: `stored path ${w.path} not found (no "${root}" in the snapshot)` })
+            else if (!a.found && !b.found) checks.push({ expectationId: e.id, kind: 'expect-write', outcome: 'violated', detail: `stored ${w.path} did not exist before or ${settle} ms after the window` })
             else if (JSON.stringify(a.value) === JSON.stringify(b.value)) checks.push({ expectationId: e.id, kind: 'expect-write', outcome: 'violated', detail: `stored ${w.path} was unchanged ${settle} ms after the window` })
             else checks.push({ expectationId: e.id, kind: 'expect-write', outcome: 'met', detail: `stored ${w.path} changed` })
           }

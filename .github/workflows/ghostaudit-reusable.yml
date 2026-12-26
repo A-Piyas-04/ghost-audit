@@ -6,7 +6,7 @@
 #       uses: <owner>/<repo>/.github/workflows/ghostaudit-reusable.yml@<ref>
 #       with:
 #         config: ghost.config.json
-#         baseline: .ghostaudit/baseline.json
+#         baseline: ghostaudit.baseline.json
 #         fail-on: new-findings
 #         ghostaudit-package: ./vendor/ghostaudit-0.2.0.tgz   # until a registry release exists
 name: ghostaudit-reusable

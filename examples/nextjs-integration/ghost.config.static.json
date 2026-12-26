@@ -1,0 +1,7 @@
+{
+  "project": "My Next.js app",
+  "scanMode": "static",
+  "sourceRoot": "./src",
+  "outDir": "./ghostaudit-reports",
+  "formats": ["json", "html", "md", "sarif"]
+}

@@ -49,7 +49,7 @@ step('dashboard UI is in the package', files.some(f => f.startsWith('dist/dashbo
 
 work = mkdtempSync(path.join(os.tmpdir(), 'ghostaudit-pack-'))
 const packed = sh(npm, ['pack', '--pack-destination', work], { cwd: root })
-const tgz = packed.out.trim().split(/\r?\n/).filter(l => l.endsWith('.tgz')).pop()
+const tgz = packed.out.trim().split(/\r?\n/).map(l => l.trim()).filter(l => /^[\w@.-]+\.tgz$/.test(l)).pop()
 step('npm pack produced a tarball', packed.code === 0 && !!tgz && existsSync(path.join(work, tgz)), packed.out)
 
 const consumer = path.join(work, 'consumer')

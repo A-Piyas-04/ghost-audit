@@ -1,0 +1,29 @@
+name: Bug report
+description: GhostAudit crashed, mis-reported a control, or exited with the wrong code.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Please remove secrets, internal URLs and personal data from anything you paste. Reports are sanitized, but configs and logs may not be."
+  - type: input
+    id: version
+    attributes: { label: GhostAudit version, description: "`npx ghostaudit version`" }
+    validations: { required: true }
+  - type: dropdown
+    id: mode
+    attributes: { label: Scan mode, options: [static, browser, deep, not a scan command] }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "Command, exit code, and the finding or error you saw." }
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes: { label: What you expected, description: "What the control actually does when clicked by hand." }
+    validations: { required: true }
+  - type: textarea
+    id: evidence
+    attributes: { label: Evidence, description: "Relevant part of report.json (rule trace, attempt signals) or `ghostaudit doctor --json`.", render: json }
+  - type: input
+    id: env
+    attributes: { label: Environment, description: "OS, Node version, framework" }

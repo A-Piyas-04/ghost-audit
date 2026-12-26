@@ -65,18 +65,19 @@ async function provision(): Promise<Pg> {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'ghostaudit-pg-'))
   const data = path.join(dir, 'data')
   const port = await freePort()
-  const r1 = spawnSync(initdb, ['-D', data, '-U', 'ghostaudit', '--auth=trust', '-E', 'UTF8', '--no-locale'], { encoding: 'utf8' })
+  const r1 = spawnSync(initdb, ['-D', data, '-U', 'ghostaudit', '--auth=trust', '-E', 'UTF8', '--no-locale'], { encoding: 'utf8', timeout: 120_000 })
   if (r1.status !== 0) throw new Error(`initdb failed: ${r1.stderr || r1.stdout}`)
   // Loopback only; unix sockets in the temp dir (ignored on Windows).
   writeFileSync(path.join(data, 'postgresql.auto.conf'), `listen_addresses = '127.0.0.1'\nport = ${port}\n${process.platform === 'win32' ? '' : `unix_socket_directories = '${dir}'\n`}`)
-  const r2 = spawnSync(pgctl, ['-D', data, '-l', path.join(dir, 'server.log'), '-w', '-t', '60', 'start'], { encoding: 'utf8' })
-  if (r2.status !== 0) throw new Error(`pg_ctl start failed: ${r2.stderr || r2.stdout} ${existsSync(path.join(dir, 'server.log')) ? readFileSync(path.join(dir, 'server.log'), 'utf8').slice(-500) : ''}`)
+  // stdio must not be piped: the server inherits pg_ctl's handles and would keep spawnSync waiting.
+  const r2 = spawnSync(pgctl, ['-D', data, '-l', path.join(dir, 'server.log'), '-w', '-t', '60', 'start'], { stdio: 'ignore', timeout: 90_000 })
+  if (r2.status !== 0) throw new Error(`pg_ctl start failed (status ${r2.status}) ${existsSync(path.join(dir, 'server.log')) ? readFileSync(path.join(dir, 'server.log'), 'utf8').slice(-500) : ''}`)
   const env = { PGHOST: '127.0.0.1', PGPORT: String(port), PGUSER: 'ghostaudit', PGPASSWORD: '', PGDATABASE: 'taskpad' }
   return {
     env,
     mode: `disposable initdb cluster on 127.0.0.1:${port}`,
     stop: () => {
-      spawnSync(pgctl, ['-D', data, '-m', 'fast', '-w', 'stop'], { encoding: 'utf8' })
+      spawnSync(pgctl, ['-D', data, '-m', 'fast', '-w', 'stop'], { stdio: 'ignore', timeout: 60_000 })
       rmSync(dir, { recursive: true, force: true })
     },
   }

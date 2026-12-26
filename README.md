@@ -1,192 +1,158 @@
 # GhostAudit
 
-GhostAudit is a QA automation tool. It finds clicks that have no observable effect in a controlled local Next.js app.
+GhostAudit finds clicks that do nothing, and clicks that say they worked when they didn't.
 
-It finds every visible button and link on the routes you declare. It clicks each one once, starting from a clean seeded state, and records what the browser and the fixture store actually did. It then compares that evidence with what the source code says the control can reach. The output is a JSON report and an offline HTML report for a developer to review.
+It finds the buttons and links on the routes you declare, clicks each one in a real Chromium from a known state, and records what actually happened: requests, errors, notifications, spinners, navigation, downloads, DOM changes and, in deep mode, the database. It compares that evidence with what the source code says the control can reach. Then it reports findings such as *"Save shows 'Saved' while the request returned HTTP 500"* together with the evidence, how sure it is, and what it could not see.
 
-GhostAudit does not know what any button is *supposed* to do. It flags controls where nothing observable happened, or where something failed, and it says how sure it is.
+It is deterministic and runs offline. No LLM decides anything, and no data is canned. Every number in a report comes from the run that wrote it.
 
-> **Scope.** The scanner only runs against an explicitly opted-in **disposable local fixture**. That means a loopback origin, a per-run handshake nonce and a JSON store in a temp directory. It never touches real data, remote databases or external services.
+> **Scope.** Runtime scans only run against an app you explicitly opt in (`"mode": "disposable-fixture"`) on a loopback origin. Deep mode only resets stores it can prove are disposable fixtures. Static scans need no browser and no running app.
 
 ## Quickstart
 
-Requirements: Node.js 22+, npm, and network access for the first install. Docker is not used.
+Requirements: Node.js 22.5+ and npm. The first install needs network access. Docker is not needed.
 
 ```bash
-npm ci                 # pinned dependencies (lockfile)
-npm run setup          # downloads the Playwright Chromium build that matches the lockfile
-npm run audit:demo     # build demo → start on 127.0.0.1:3417 → scan → render → stop
-npm run audit:fixed    # the same, with the developer repair overlay applied
+npm ci
+npm run setup          # Playwright Chromium (Linux CI: npm run setup -- --with-deps)
+npm run audit:demo     # build the Next.js demo → start on 127.0.0.1 → deep scan → report → stop
+npm run audit:fixed    # the same, with the developer repair applied: the findings disappear
 ```
 
-Each audit prints the report path, for example `artifacts/<run-id>/index.html`. Open it straight from disk; it needs no server. The pointer files `artifacts/latest-broken.txt` and `artifacts/latest-fixed.txt` name the newest run of each variant.
+Each audit prints `artifacts/<run-id>/index.html`, a self-contained report you can open from disk.
 
-| Command | What it does |
-| --- | --- |
-| `npm run setup` | Installs Chromium for Playwright. On Linux CI, `npm run setup -- --with-deps` also installs system libraries. |
-| `npm run audit:demo` | Builds the production demo (or reuses a build whose source hash matches), starts it on loopback with a fresh store and nonce, waits for the handshake, scans, renders and shuts down. Flags: `--port`, `--reverse-order`, `--fail-on findings`. |
-| `npm run audit:fixed` | The same against the repaired fixture (`demo-repair/` overlaid on `demo/`). |
-| `npm run scan -- --config ghost.config.json` | Scans a fixture that is **already running**. See [Standalone scan](#standalone-scan). |
-| `npm run fixture:start` | Starts the demo fixture for a standalone scan and writes `.ghost/fixture.env`. |
-| `npm run render -- artifacts/<run-id>` | Re-renders `index.html` from an existing `report.json`. |
-| `npm run check` | Runs the TypeScript type check and the unit tests. |
-| `npm run verify` | Runs the real end-to-end regression suite: CLI subprocesses, production builds, report UI in Chromium. |
+### In your own project
 
-**Exit codes** (for `scan`, `audit:demo` and `audit:fixed`):
+The CLI is packaged as `ghostaudit` (bin `dist/ghostaudit.mjs`). It is not published to a registry yet. Build a tarball with `npm run build && npm pack` and install that. Inside this repository, `npm run ghostaudit -- <command>` runs the CLI from source.
 
-- `0`: the scan completed. This holds even when there are findings.
-- `1`: `--fail-on findings` was given and at least one headline finding exists.
-- `2`: infrastructure was invalid or the run is incomplete. Examples: bad config, failed handshake, reset failure, occupied port, missing browser. A partial report is still written when the run got far enough to have an output directory.
+```bash
+npx ghostaudit init                  # writes ghost.config.json (static mode)
+npx ghostaudit doctor                # Node, Chromium, config, app reachability
+npx ghostaudit scan                  # static: source analysis only, no browser
+npx ghostaudit scan --mode browser   # after opting in: real clicks, no server reset, allow-listed controls only
+npx ghostaudit scan --mode deep      # with a storage adapter: verified reset before every attempt
+```
+
+| Command | Purpose |
+|---|---|
+| `init`, `doctor` | Starter config; environment and config checks. |
+| `scan [--mode static\|browser\|deep]` | Run a scan. `--format json,html,md,sarif`, `--json` summary on stdout, `--compare <baseline>`, `--fail-on none\|findings\|new-findings`. |
+| `baseline create --from <run> --out <file>` | Freeze a run's findings. Never overwrites without `--replace`. |
+| `compare <base> <head>` | new / persistent / resolved / regressed / unverified. |
+| `report --from <run>` | Re-export HTML, Markdown or SARIF into `<run>/export` (the original is never rewritten). |
+| `dashboard` | Local web UI on 127.0.0.1 with a session token. |
+| `pr-comment`, `notify` | Render a PR comment body or Slack/Discord payloads. Dry run unless explicitly sent. |
+
+**Exit codes:** `0` the scan completed (findings alone never fail), `1` a policy was violated, `2` invalid input or incomplete run. `2` takes precedence over `1`.
+
+## What it finds
+
+Ten rules, each with positive, negative and ambiguous unit tests, plus a real browser reproduction. Details are in [docs/rules.md](docs/rules.md).
+
+| Rule | Finding | What it means |
+|---|---|---|
+| GA001 | Inert interaction | Nothing observable happened, and the source has no binding or an empty one |
+| GA002 | Possible runtime execution gap | The handler can reach an effect that never ran (for example an early return) |
+| GA003 | Failed operation | A request caused by the click failed |
+| GA004 | Apparent false success | A success message appeared while a request failed |
+| GA005 | Persistence mismatch | The UI state disagrees with the stored state (declared persist expectation) |
+| GA006 | Unresolved loading state | A busy indicator never resolves |
+| GA007 | Possible duplicate submission | One click sent equivalent mutations twice |
+| GA008 | Runtime exception | The click threw a page error |
+| GA009 | Unexpected navigation | The click went somewhere outside the declared allow-list |
+| GA010 | Success response without the expected write | A mutation succeeded but the declared write never happened |
+
+Each control gets one primary finding, chosen by precedence. Other matching rules are listed as related signals. Findings are separate from the per-control verdict (`src/verdict.mjs`, the single classifier): *likely inert*, *possible runtime gap*, *error observed*, *effect observed*, *review*, *inconclusive*.
 
 ## What the demo shows
 
-`demo/` is a small task board for a fictional clinic project, built with the Next App Router and route handlers. It is seeded and labelled as a controlled test fixture. On `/tasks`, the expected outcomes are:
+`demo/` is a small Next.js App Router task board, seeded and labelled as a test fixture. On `/tasks`:
 
-| Control | Implementation in the broken fixture | Report |
-| --- | --- | --- |
-| Export CSV | `type="button"` with no binding | **Likely inert** after two probes |
-| Sync tasks | A guard returns before a real `fetch` because the integration is disabled | **Possible runtime gap** after two probes |
-| Save preferences | Route returns 500 while the UI shows "Preferences saved" | **Error observed**, with the status |
-| View details | Opens a React drawer | Effect observed |
-| Mark complete | PATCH persists `status` | Effect observed, with field delta `tasks[T-104].status` |
-| Download sample | Blob download, no HTTP | Effect observed (download event) |
-| Help | Native link to `/help` | Effect observed (URL change) |
-| Invite | Disabled | Skipped: `disabled` |
-| Delete task | Destructive label | Skipped: `policy-destructive` (never clicked) |
-| Refresh preview | Callback passed through a prop, no effect | **Review** |
+| Control | Broken fixture | Report |
+|---|---|---|
+| Export CSV | `type="button"` with no binding | GA001, likely inert |
+| Sync tasks | A guard returns before a real `fetch` | GA002, possible runtime gap |
+| Save preferences | Route returns 500 while the UI says "Preferences saved" | GA004, error observed |
+| View details · Mark complete · Download sample · Help | Real effects | Effect observed (drawer, store delta, download, navigation) |
+| Invite · Delete task | Disabled · destructive label | Excluded, never clicked |
+| Refresh preview | Callback passed through a prop, no effect | Review |
 
-`npm run audit:fixed` applies `demo-repair/`, which is a developer repair, not an automatic fix:
+`demo-repair/` is a developer repair, not an automatic fix. With it applied, all three findings disappear because their evidence changes. Test ids, labels and config stay the same. The expected answers live only in `tests/e2e/verify.ts`.
 
-- Export now downloads a real CSV of the seeded tasks.
-- The sync integration is enabled and the route returns a real response.
-- The preferences route reads the payload shape the panel actually posts.
+`examples/taskpad/` is a second app: plain Node, no framework. It reproduces GA003–GA010, each next to a look-alike negative (delayed write, no-op save, documented retry, background polling failure, quick spinner, allowed navigation, local toggle). It can run in deep mode (`fixture-json` or `postgres`) and in browser mode: `npm run audit:taskpad -- --mode deep|browser`.
 
-The test IDs, labels and scanner config are unchanged. The three findings disappear because their evidence changes. Refresh preview stays in Review.
-
-These expected answers live only in `tests/e2e/verify.ts`. The scanner, config and renderer contain no labels, selectors or fixture imports used for classification.
+A sample report from a real run is in [docs/sample-report/](docs/sample-report/index.html). A five-minute walkthrough is in [docs/demo.md](docs/demo.md).
 
 ## Architecture
 
 ```
 src/
-  model.ts               versioned report schema (ghostaudit.report/1), shared by CLI and renderer
-  verdict.mjs            the single classifier (supplied) + verdict.d.mts declarations
-  config.ts              config parsing, loopback/route/mode validation → InfraError (exit 2)
-  analyzer/source.ts     ts-morph: JSX control index, binding resolution, sink reachability, route scopes
-  correlate.ts           runtime↔source matching, verdict(), plain-language statements, repro steps
-  scanner/
-    run.ts               handshake → source index → discovery → probes → correlation → report
-    probe.ts             one isolated attempt (reset, fresh context, baseline, click, observe, evidence)
-    summarize.ts         pure: observation → {complete, effect, error, ambiguous} for verdict.mjs
-    inpage.ts            serialized in-page code: inventory, semantic snapshot, MutationObserver
-    adapters/fixtureJson.ts  disposable JSON store: identity check, atomic reset, digest, field diff
-  report/                render.ts (escaped HTML), style.ts, client.ts (small vanilla JS), write.ts (atomic)
-  fixture/               demo-only harness: build copies, server lifecycle, one-command audit
-  cli/                   scan, audit-demo, fixture-start, render
-demo/                    Next.js fixture (the broken variant)
-demo-repair/             developer repair overlay for the fixed variant
-tests/                   unit tests (node:test) and e2e/verify.ts
+  config.ts            strict config validation, scanMode resolution, opt-in checks
+  analyzer/source.ts   ts-morph: JSX controls, handler resolution (depth 3), sinks, guards, route scopes
+  scanner/run.ts       engine: modes, discovery, exploration (BFS), form journeys, cancellation
+  scanner/probe.ts     one attempt: fresh context, baseline, click, sensors, expectation checks
+  scanner/adapters/    fixture-json, postgres; capability contract
+  verdict.mjs          the single classifier
+  correlate.ts         runtime ↔ source matching, repro steps
+  rules/               GA001–GA010 (pure), registry, precedence, trace
+  fingerprint.ts       fp1: project · route template · control key · rule
+  compare.ts           baselines, compare states, policy gate
+  report/              versioned reader (v1 migration), HTML renderer, atomic writer
+  export/              Markdown, SARIF 2.1.0
+  automation/          PR comment, notifications, repair explanations, offline AI mock
+  dashboard/           loopback server, SQLite index
+  cli/                 ghostaudit CLI, demo and Taskpad runners
+dashboard-ui/          React + Vite + Tailwind dashboard
+demo/, demo-repair/    Next.js fixture and its repair overlay
+examples/              Taskpad, Next.js integration templates, Postgres schema
+tests/                 unit (node:test), e2e/verify.ts, e2e/postgres.ts, dashboard/ui.ts
+benchmarks/            manifest, review sheet, precision/recall
 ```
 
-The scanner (`src/scanner`, `src/analyzer`, `src/correlate.ts`) never imports `src/fixture`, the demo or the tests. The renderer depends only on `model.ts`, so a future React UI can read the same `report.json`.
-
-### Browser loop (per control, per attempt)
-
-1. **Reset.** Write the seed into the disposable store atomically, read it back and verify the canonical digest. A mismatch stops the run.
-2. **Isolate.** Open a fresh Chromium context with service workers blocked. Every request to another origin is aborted and logged as `blocked`. Popups that leave the origin are closed.
-3. **Load.** Open the route and wait for the `readySelector`, which marks real hydration. Check the landed URL. Re-locate the control by unique `data-testid`, or else by unique role plus accessible name. It never locates by index.
-4. **Baseline.** Record a quiet baseline (`baselineMs`), then capture the URL, a semantic UI snapshot, a store snapshot and a screenshot.
-5. **Click.** Click once, with no `force` and a bounded actionability timeout. Observe for the whole `windowMs`. The sensors are: same-origin fetch/XHR with status, request failures, page exceptions, console errors, URL changes, dialogs (dismissed immediately), popups, downloads (contents discarded), MutationObserver text and state changes (including transient toasts), and store field deltas.
-6. **Classify.** A successful request alone counts as *activity*, not effect. A failed call or page exception sets *error*. Any of these makes the attempt *ambiguous*: a noisy baseline, requests still pending, blocked external calls, or store drift before the click. Click failures, lost pages, missing required sensors or the hard time cap make it *incomplete*. Silent attempts are repeated from a clean seed. `src/verdict.mjs` decides the verdict.
-
-Each attempt gets a hard cap (`attemptCapMs`). Contexts are closed in `finally`. Owned child processes are killed on exit, SIGINT and SIGTERM. GhostAudit never kills a process it did not start.
-
-### Source analysis
-
-- Scans owned `.ts/.tsx` files under `sourceRoot`, excluding `node_modules`, `.next*`, tests and `.d.ts` files. Indexes JSX buttons, anchors, `Link`, `role="button"` elements and anything with `onClick`, with relative file and 1-based line.
-- Follows inline functions and resolved local or imported functions (aliases, re-exports, `useCallback`) up to **3 calls**, with cycle protection. Calls inside nested callbacks (timers, `.then`) count as reachable syntax.
-- **Kinds:**
-  - `NO_HANDLER`: only after excluding native links, form submission, labels, `<summary>`, spread props, delegated ancestors and components.
-  - `EMPTY`: empty, or only logging and `preventDefault`.
-  - `LOCAL_ONLY`: only React state setters.
-  - `REACHES_SINK`: `fetch`, axios, `supabase.*`, `router.push/replace/…`, `redirect`, `location` changes, `window.open`, `form.submit`, server actions (`'use server'`), native links and form submission. Early-return guards are recorded in the chain.
-  - `UNRESOLVED`: prop callbacks, dynamic handlers, unknown calls and the depth limit.
-- **Matching:** a unique literal test ID first, then a unique literal role and name. The search is limited to files imported by the route's `page.tsx` and its layouts. An ambiguous match stays `UNRESOLVED`, and the report records the match method.
-- Static-only controls are never findings. GhostAudit makes no claims about orphan routes or unused APIs.
-
-### Report
-
-`artifacts/<run-id>/report.json`, `index.html` and `shots/<opaque-id>-<attempt>-before|after.png`. All writes are atomic.
-
-The report includes the run ID, UTC start time, duration, fixture mode, analyzer version, routes, timing, sensor availability, coverage (discovered, eligible, tested, attempts, skipped, inconclusive), exclusions with reasons, and per-control results. Each result has its chain, verdict, rationale, limitation, reproduction steps and full attempts.
-
-Headline findings are: possible runtime gap, error observed and likely inert. Review and inconclusive results are shown separately.
-
-Privacy rules:
-
-- Query strings, fragments, request bodies, cookies and raw records are never logged.
-- Field deltas show only paths and short enum-like values. Free text is shown as `‹text›`.
-- Password, email and `[data-sensitive]` fields are masked in screenshots.
-- Every app string is HTML-escaped when rendered.
+The scanner never imports the fixtures, the repair or the tests. Every presentation layer reads only `report.json` (`ghostaudit.report/2`). More in [docs/architecture.md](docs/architecture.md).
 
 ## Supported subset
 
-- One Next.js App Router fixture with route handlers and client components. Pages Router, tRPC, React Query, Prisma and similar stacks are not modelled.
-- Storage: the `fixture-json` adapter only. There is no PostgreSQL or Docker adapter, no Supabase, and no authentication or RLS validation.
-- Controls that are visible on first load of each declared route. Controls inside closed drawers or menus are counted as "not visible at runtime" and are not tested.
-- Single clicks with no input. There are no multi-step forms, typing, drag, hover menus or keyboard-only actions.
-- **Blind spots** (documented, and exercised in `/lab`): effects later than `windowMs`, clipboard-only effects, background jobs, server-side calls (browser routing cannot see them), and listeners attached outside JSX.
+- **Static analysis:** TS/JS with JSX via ts-morph. It follows `onClick` handlers through local and imported functions up to depth 3. Sinks: fetch, axios, Supabase, server actions, router and location navigation, `window.open`, form submit. Prop callbacks, `addEventListener` and runtime-built handlers are reported as unresolved. See [docs/frameworks.md](docs/frameworks.md).
+- **Runtime:** any app served on loopback with a readiness marker. Deep mode also needs a handshake endpoint and a store an adapter can reset.
+- **Storage adapters:** `fixture-json` and `postgres` (loopback, identity marker table), both verified. The Docker Compose example and the local Supabase profile are documented but **unverified**.
+- **Interactions:** single clicks; approved form journeys (fill, check, select, then submit); controls revealed by other clicks, up to exploration depth 2. No drag, hover menus or keyboard-only actions.
+- **Blind spots:** effects slower than `windowMs`, background jobs, server-to-server calls, toasts without live regions, clipboard contents. See [docs/limitations.md](docs/limitations.md).
+
+## Reset protocol (deep mode)
+
+1. Before overwriting anything, the adapter proves the target is the opted-in fixture. For fixture-json: a `ghostaudit-*` directory in the OS temp dir whose `db.json` carries the seed identity. For postgres: a loopback host and a `ghostaudit_fixture` row with the same identity.
+2. It restores the seed: an atomic file rename, or one transaction that truncates the configured tables and inserts the seed rows.
+3. It reads the store back and compares canonical digests (sorted keys, volatile keys removed). A mismatch stops the run with exit `2` and a partial report.
+4. This happens before discovery and before **every** attempt. Each attempt records the seed digest, the observed digest, whether it was verified, and the time taken.
+5. A fresh browser context per attempt clears cookies, storage and caches. External origins are blocked.
+
+Browser mode has no reset, which is why it probes only `interactions.allow` controls and lowers the confidence of state-dependent rules.
 
 ## Configuration
 
-`ghost.config.json` is the demo config. Paths are relative to the config file.
+Every key, with defaults, expectations, policy and suppressions, is in [docs/config.md](docs/config.md). A minimal browser-mode opt-in:
 
-| Key | Meaning |
-| --- | --- |
-| `mode` | Must be `"disposable-fixture"`. |
-| `origin` | An exact loopback origin with a port (`http://127.0.0.1:3417`). Anything else is refused. |
-| `routes` | Absolute paths. Each is resolved against the origin and refused if it leaves it. |
-| `sourceRoot` | The project to analyze statically. |
-| `readySelector` | An element the app adds only after hydration. |
-| `adapter`, `fixtureJson` | `fixture-json` with `seedFile`, `storeDirEnv` (default `GHOST_FIXTURE_DIR`), `identityKey` and `volatileKeys` (ignored in diffs, for example timestamps). |
-| `nonceEnv` | The environment variable holding the per-run nonce (default `GHOST_AUDIT_NONCE`). |
-| `windowMs`, `baselineMs`, `actionTimeoutMs`, `attemptCapMs`, `readyTimeoutMs` | Timing. |
-| `maxControls`, `repeatSilent` | Coverage cap and the number of repeat probes for silent controls. |
-| `exclude` | Selectors to skip, recorded as exclusions. |
-| `approvedSubmit` | Test IDs or names of form-submit controls that may be clicked. |
-| `ignoreRequests` | Path prefixes treated as telemetry noise. |
-
-`resetCommand`, `databaseUrl` and `connectionString` are rejected on purpose.
-
-## Standalone scan
-
-The scanner can run against a fixture that is already running. Two processes share two environment values: `GHOST_AUDIT_NONCE` (the per-run nonce returned by `GET /api/audit-ready`) and `GHOST_FIXTURE_DIR` (the disposable store directory).
-
-```bash
-# terminal 1: builds the demo, creates a temp store, starts next on 127.0.0.1:3417
-npm run fixture:start                    # or: npm run fixture:start -- --variant fixed
-
-# terminal 2: the env file was written by fixture:start
-npm run scan -- --config ghost.config.json --env-file .ghost/fixture.env --source-root .ghost/builds/broken
-npm run scan -- --config ghost.config.json --env-file .ghost/fixture.env --fail-on findings   # CI policy
+```json
+{
+  "project": "my-app",
+  "scanMode": "browser",
+  "mode": "disposable-fixture",
+  "origin": "http://127.0.0.1:3000",
+  "routes": ["/", "/settings"],
+  "sourceRoot": "./src",
+  "readySelector": "[data-audit-ready=true]",
+  "interactions": { "allow": ["[data-testid^=nav-]", "[data-testid=refresh]"] }
+}
 ```
 
-`fixture:start` prints the exact scan command. If you start the fixture with `--port`, pass the matching `--origin http://127.0.0.1:<port>` to `scan`. It is validated like the config value. If the fixture is stopped forcibly rather than with Ctrl+C, its `ghostaudit-fixture-*` temp directory may be left behind and can be deleted.
+Unknown keys are errors. Legacy configs (with `mode` and `adapter` but no `scanMode`) keep running as deep scans. To scan the demo while it is already running: `npm run fixture:start` in one terminal, then `npm run scan -- --config ghost.config.json --env-file .ghost/fixture.env` in another.
 
-### Adapter instructions: making your own fixture scannable
-
-1. **Seed.** Commit a seed JSON document with an identity key, for example `{ "fixture": "my-app-fixture", ... }`.
-2. **Disposable store.** Before starting the app, create a directory directly inside the OS temp dir whose name starts with `ghostaudit-`. Copy the seed to `db.json` inside it, and pass the directory to the app through `GHOST_FIXTURE_DIR`.
-3. **Fresh reads.** The app must read `db.json` fresh on every request and replace it atomically on write. The scanner resets it between probes.
-4. **Handshake.** Expose `GET /api/audit-ready` returning `{ "ready": true, "nonce": process.env.GHOST_AUDIT_NONCE, "mode": "disposable-fixture", "storage": "fixture-json", "fixture": <identity> }`.
-5. **Readiness marker.** Set a readiness marker after hydration, for example `data-audit-ready="true"` set in a `useEffect`.
-6. **Run.** Start the app on loopback with both environment variables, then run `npm run scan` with the same values.
-
-GhostAudit refuses to reset a store whose identity does not match the seed. It refuses any store path outside the temp directory and any non-loopback origin.
+To make your own app deep-scannable, see [docs/adapters.md](docs/adapters.md) and [examples/nextjs-integration/](examples/nextjs-integration/).
 
 ## Extension example
 
-The kinds of effect sink live in one place: `SourceAnalyzer.classifyCall` in `src/analyzer/source.ts`. To recognise a project's own API client, for example `api.post(...)` from `@/lib/api`, as a network sink:
+Sinks are recognised in one place: `SourceAnalyzer.classifyCall` in `src/analyzer/source.ts`. To treat a project's own API client (`api.post(...)`) as a network sink:
 
 ```ts
 // inside classifyCall, next to the axios rule
@@ -195,30 +161,46 @@ if (root === 'api' && Node.isPropertyAccessExpression(callee) && ['get', 'post',
 }
 ```
 
-Then add a unit test in `tests/analyzer.test.ts` with a tiny TSX project, following the existing cases.
-
-A new storage adapter should implement the same surface as `FixtureJsonAdapter`: `checkIdentity`, `reset` returning `ResetEvidence`, `snapshot`, `digestOf` and `diff`. Only reset local, disposable resources.
+Add a case to `tests/analyzer.test.ts`. New rules and adapters are covered in [CONTRIBUTING.md](CONTRIBUTING.md) and [docs/adapters.md](docs/adapters.md).
 
 ## CI
 
-`.github/workflows/ghostaudit.yml` runs `npm ci`, then `npm run setup -- --with-deps`, then `npm run check` and `npm run verify`. It uploads `verify-artifacts/` even when a step fails. Those are reports from the synthetic seeded fixture only, plus UI screenshots and `summary.json`.
+```bash
+npx ghostaudit baseline create --from ghostaudit-reports/<run> --out ghostaudit.baseline.json   # on main
+npx ghostaudit scan --compare ghostaudit.baseline.json --fail-on new-findings --format json,html,md,sarif   # on PRs
+```
 
-The seeded findings are expected, so they do not fail `verify`. To gate your own fixture, run `npm run scan -- --config <cfg> --env-file <env> --fail-on findings` and treat exit code `1` as a policy failure and `2` as broken infrastructure.
+The workflows in `.github/workflows/`:
 
-## Reset protocol
+- `ghostaudit.yml` is this repository's CI: check, verify, dashboard tests and pack smoke, plus a Postgres job. Reports are uploaded even on failure.
+- `ghostaudit-reusable.yml` is for adopting projects.
+- `ghostaudit-scheduled.yml` is an opt-in scheduled scan.
 
-1. Before overwriting anything, the adapter checks that `db.json` exists and carries the seed's identity value.
-2. It writes the seed to a temporary file in the same directory and renames it over `db.json` (with retries for transient Windows locks).
-3. It reads the store back and compares the canonical digest (sorted keys, volatile keys removed) with the seed digest. A mismatch throws `ResetError`, which stops the run with exit `2` and a partial report.
-4. This runs before discovery and before **every** attempt. Each attempt records `reset.seedDigest`, `reset.observedDigest`, `verified` and the time taken.
-5. A fresh browser context per attempt clears cookies, storage and caches on the client side. The store reset covers the server side.
+Seeded findings are expected and do not fail `verify`. Details in [docs/ci.md](docs/ci.md).
+
+## Development
+
+| Command | What it runs |
+|---|---|
+| `npm run check` | TypeScript (engine and dashboard) and unit tests |
+| `npm run verify` | End-to-end suite: production builds, real browser scans, CLI exit codes, report UI |
+| `npm run build` | CLI bundle (`dist/ghostaudit.mjs`) and dashboard UI |
+| `npm run dashboard:test` | Dashboard in Chromium at 390, 768 and 1440 px, with screenshots and a GIF |
+| `npm run pack:smoke` | `npm pack`, then install into a fresh project and run the CLI there |
+| `npm run verify:postgres` | Deep scan against a disposable Postgres cluster (`GHOSTAUDIT_PG_BIN`) |
+| `npm run bench` | Benchmark review sheet and seeded agreement ([BENCHMARKS.md](BENCHMARKS.md)) |
 
 ## Troubleshooting
 
-- **`Chromium could not start`**: run `npm run setup`. On Linux, use `npm run setup -- --with-deps`.
-- **`port 3417 … is already in use`**: something else is listening. GhostAudit will not stop it. Use `npm run audit:demo -- --port 3517`.
-- **`fixture handshake: nonce mismatch`**: the running server was started with a different nonce. Restart `fixture:start` and use the new `.ghost/fixture.env`.
-- **`fixture store directory must sit directly inside the OS temp directory`**: `GHOST_FIXTURE_DIR` points somewhere unsafe. Create it with the `ghostaudit-` prefix inside the temp dir.
-- **`next build failed`**: the last 40 lines of build output are printed. Delete `.ghost/builds/` to force a clean rebuild.
-- **Everything is Inconclusive**: open an attempt's *Failures* in the report. Typical causes are a `readySelector` that never appears, or a control that cannot be re-located uniquely.
-- **Many Review results**: check the attempt timelines for baseline noise, such as polling, timers or clocks. Add telemetry paths to `ignoreRequests`, or stop background activity in the fixture.
+- **`Chromium could not start`**: run `npm run setup` (Linux: `-- --with-deps`). Run `ghostaudit doctor` to see what is missing.
+- **`port … is already in use`**: GhostAudit never stops processes it did not start. Pass `--port`.
+- **`fixture handshake: nonce mismatch`**: the running app has a different nonce. Restart it and use the new env file.
+- **`deep mode needs a storage adapter` / `requires adapter capabilities`**: no adapter is configured, or it cannot reset and verify. Use browser mode, or configure a real adapter.
+- **`baseline … already exists`**: baselines are never replaced silently. Pass `--replace` on purpose.
+- **Everything is Inconclusive**: open an attempt's *Failures*. Usually `readySelector` never appears, or a control cannot be re-located uniquely.
+- **Many Review results**: background polling or timers during the baseline. Add telemetry paths to `ignoreRequests`.
+- **`next build failed`**: the last 40 lines are printed. Delete `.ghost/builds/` to force a clean build.
+
+## Project status
+
+Version 0.2.0, prepared locally and not published. **No license has been selected yet.** That is the owner's decision (see [docs/release-checklist.md](docs/release-checklist.md)). Security: [SECURITY.md](SECURITY.md). Changes: [CHANGELOG.md](CHANGELOG.md).
