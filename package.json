@@ -4,12 +4,15 @@
   "private": true,
   "description": "Finds clicks with no observable effect in a controlled local Next.js fixture",
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "audit:demo": "tsx src/cli/audit-demo.ts --variant broken",
     "audit:fixed": "tsx src/cli/audit-demo.ts --variant fixed",
     "scan": "tsx src/cli/scan.ts",
+    "fixture:start": "tsx src/cli/fixture-start.ts",
     "check": "tsc -p tsconfig.json --noEmit && node --import tsx --test tests/*.test.mjs tests/*.test.ts",
     "verify": "tsx tests/e2e/verify.ts"
   },

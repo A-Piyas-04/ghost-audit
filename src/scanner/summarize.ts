@@ -53,7 +53,8 @@ export function summarizeAttempt(o: Observation): AttemptFlags {
 
   const evidence: string[] = []
   if (o.urlBefore !== null && o.urlAfter !== null && o.urlBefore !== o.urlAfter) evidence.push('URL changed')
-  for (const e of win.filter(e => e.category === 'effect')) evidence.push(e.type)
+  const LABEL: Record<string, string> = { 'dom change': 'page content changed', download: 'download started', dialog: 'browser dialog opened', popup: 'same-origin popup opened' }
+  for (const e of win.filter(e => e.category === 'effect')) evidence.push(LABEL[e.type] ?? e.type)
   const d = o.diff
   if (d) {
     if (d.dialogsBefore !== null && d.dialogsAfter !== null && d.dialogsBefore !== d.dialogsAfter) evidence.push('dialog presence changed')

@@ -67,7 +67,6 @@ export function classify(control: SourceControl | null, match: SourceMatch, atte
     case 'POSSIBLE_RUNTIME_GAP': {
       const what = sink?.note ?? 'an effect sink'
       question = `The handler references ${what === 'fetch request' ? 'fetch' : what}. ${attemptsPhrase(attempts.length)} sent a request or changed the visible page.`
-      rationale.push(`Source: ${kindReason}`)
       if (guard) rationale.push(`A guard (${guard.text}) at ${guard.file}:${guard.line} can return before the ${what}. Whether it did is inferred from the quiet windows, not observed directly.`)
       rationale.push(quiet)
       limitation = 'Static reachability is syntax only; the observed silence could also be an effect slower than the window or one outside the sensors.'
@@ -75,7 +74,6 @@ export function classify(control: SourceControl | null, match: SourceMatch, atte
     }
     case 'LIKELY_INERT':
       question = kind === 'NO_HANDLER' ? `No click handler is bound in source. ${quiet}` : `The bound handler is empty or only logs. ${quiet}`
-      rationale.push(`Source: ${kindReason}`)
       limitation = 'A listener attached outside the analyzed JSX (for example via addEventListener) would not be seen statically.'
       break
     case 'ERROR_OBSERVED': {
@@ -110,7 +108,6 @@ export function classify(control: SourceControl | null, match: SourceMatch, atte
       else if (activityOnly) question = 'The click caused network activity but no visible, navigational or stored change.'
       else if (attempts.length < 2) question = 'A single quiet attempt is not enough to classify this control.'
       else question = `${quiet.replace(/\.$/, '')}, but the source does not show whether it should (${kind}).`
-      rationale.push(`Source: ${kindReason}`)
       if (activityOnly) rationale.push('A successful response counts as activity only; it does not show that anything was saved or shown.')
       limitation = 'Needs a developer to judge intent; GhostAudit does not know what this control is supposed to do.'
       break

@@ -149,7 +149,11 @@ export class FixtureJsonAdapter {
   /** Atomically restores the seed, then reads it back and verifies the canonical digest. */
   reset(): ResetEvidence {
     const t0 = performance.now()
-    this.checkIdentity()
+    try {
+      this.checkIdentity()
+    } catch (err) {
+      throw new ResetError(`reset refused: ${(err as Error).message}`)
+    }
     const tmp = `${this.file}.reset-${process.pid}-${Date.now()}.tmp`
     writeFileSync(tmp, this.seedText, 'utf8')
     let lastErr: unknown
