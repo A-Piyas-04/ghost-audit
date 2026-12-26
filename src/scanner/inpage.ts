@@ -1,6 +1,9 @@
 // Functions evaluated inside the page. They must be self-contained (no imports,
 // no closures over Node values) because Playwright serializes them.
 
+/** esbuild (used by tsx) may wrap nested functions in __name(); serialized page functions need it defined. */
+export const NAME_SHIM = 'globalThis.__name = globalThis.__name || function (f) { return f };'
+
 export interface RawControl {
   tag: string
   role: 'button' | 'link'

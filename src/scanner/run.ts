@@ -20,7 +20,7 @@ import {
 } from '../model.ts'
 import { writeReport } from '../report/write.ts'
 import { FixtureJsonAdapter, ResetError } from './adapters/fixtureJson.ts'
-import { inventoryControls, type RawControl } from './inpage.ts'
+import { NAME_SHIM, inventoryControls, type RawControl } from './inpage.ts'
 import { runAttempt, sanitizeText } from './probe.ts'
 
 export interface ScanOptions {
@@ -104,6 +104,7 @@ async function discover(
   const context = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 860 } })
   try {
     await context.route('**/*', r => (new URL(r.request().url()).origin === config.origin ? r.continue() : r.abort('blockedbyclient')))
+    await context.addInitScript(NAME_SHIM)
     const page: Page = await context.newPage()
     await page.goto(new URL(route, config.origin).toString(), { waitUntil: 'domcontentloaded', timeout: config.readyTimeoutMs })
     try {

@@ -461,7 +461,7 @@ export class SourceAnalyzer {
         return null
       }
       if (Node.isVariableDeclaration(d)) {
-        let init = d.getInitializer()
+        let init: Node | undefined = d.getInitializer()
         if (init && Node.isCallExpression(init) && /^(React\.)?useCallback$/.test(init.getExpression().getText())) init = init.getArguments()[0]
         if (init && (Node.isArrowFunction(init) || Node.isFunctionExpression(init))) return init
         return null

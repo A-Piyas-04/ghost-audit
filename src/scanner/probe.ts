@@ -5,7 +5,7 @@ import type { Browser, BrowserContext, Locator, Page, Request } from 'playwright
 import type { GhostConfig } from '../config.ts'
 import type { AttemptRecord, ControlLocator, EventCategory, FieldDelta, ResetEvidence, SensorStatus, SnapshotDiff, TimelineEvent } from '../model.ts'
 import { ResetError, type FixtureJsonAdapter } from './adapters/fixtureJson.ts'
-import { OBSERVER_INIT, semanticSnapshot, type SemanticSnapshot } from './inpage.ts'
+import { NAME_SHIM, OBSERVER_INIT, semanticSnapshot, type SemanticSnapshot } from './inpage.ts'
 import { summarizeAttempt } from './summarize.ts'
 
 const DEFAULT_IGNORED = ['/_vercel/insights', '/_vercel/speed-insights', '/monitoring', '/__nextjs', '/favicon.ico']
@@ -158,6 +158,7 @@ export async function runAttempt(env: ProbeEnv, target: ProbeTarget, index: numb
     if (recording) events.push({ at: performance.now(), type, category, detail })
   }
 
+  // Values below are assigned inside work(); re-read through these helpers so TS does not narrow them to null.
   const work = async () => {
     // 1. reset from seed and verify canonical fields (throws ResetError → stops the run)
     reset = adapter.reset()
@@ -256,6 +257,7 @@ export async function runAttempt(env: ProbeEnv, target: ProbeTarget, index: numb
         .join(' | ')
       push('dom change', 'effect', sanitizeText(detail + (items.length > 3 ? ` (+${items.length - 3})` : ''), 200))
     })
+    await p.addInitScript(NAME_SHIM)
     await p.addInitScript(OBSERVER_INIT)
 
     // 3. load route and wait for real hydration readiness
@@ -408,7 +410,7 @@ export async function runAttempt(env: ProbeEnv, target: ProbeTarget, index: numb
       pageErrors: known(sensors.pageErrors, win.filter(e => e.type === 'page exception').length),
       consoleErrors: known(sensors.console, win.filter(e => e.type === 'console error' && e.category === 'error').length),
       domChanges: known(sensors.dom, win.filter(e => e.type === 'dom change').length),
-      fieldDeltas: fieldDeltas ? fieldDeltas.length : null,
+      fieldDeltas: (fieldDeltas as FieldDelta[] | null)?.length ?? null,
     },
     timeline: timeline.slice(0, 80),
     diff,
