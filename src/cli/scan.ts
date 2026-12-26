@@ -1,5 +1,5 @@
 // npm run scan -- --config ghost.config.json [--fail-on findings] [--env-file .ghost/fixture.env]
-//                 [--source-root dir] [--reverse-order] [--out dir]
+//                 [--source-root dir] [--origin http://127.0.0.1:port] [--reverse-order] [--out dir]
 // Scans an already running, explicitly opted-in local fixture.
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -26,6 +26,7 @@ async function main(): Promise<number> {
   const overrides: Record<string, unknown> = {}
   if (args.get('source-root')) overrides.sourceRoot = path.resolve(args.get('source-root')!)
   if (args.get('out')) overrides.outDir = path.resolve(args.get('out')!)
+  if (args.get('origin')) overrides.origin = args.get('origin')
   const config = loadConfig(configFile, overrides)
   const env = { ...process.env, ...(args.get('env-file') ? readEnvFile(path.resolve(args.get('env-file')!)) : {}) }
   const outcome = await scan({ config, env, reverse: args.has('reverse-order'), log: m => console.log(m) })

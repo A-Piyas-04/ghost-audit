@@ -18,10 +18,11 @@ async function main() {
   const envFile = path.join(REPO_ROOT, '.ghost', 'fixture.env')
   mkdirSync(path.dirname(envFile), { recursive: true })
   writeFileSync(envFile, `GHOST_AUDIT_NONCE=${server.nonce}\nGHOST_FIXTURE_DIR=${storeDir}\n`)
-  const rel = path.relative(REPO_ROOT, build.dir)
+  const rel = path.relative(REPO_ROOT, build.dir).split(path.sep).join('/')
+  const originFlag = port === 3417 ? '' : ` --origin ${server.origin}`
   console.log(`\nFixture running at ${server.origin} (variant ${variant}).`)
   console.log('In another terminal:')
-  console.log(`  npm run scan -- --config ghost.config.json --env-file .ghost/fixture.env --source-root ${rel}`)
+  console.log(`  npm run scan -- --config ghost.config.json --env-file .ghost/fixture.env --source-root ${rel}${originFlag}`)
   console.log('Press Ctrl+C to stop; the server and the disposable store are removed.\n')
   let stopping = false
   const stop = async () => {

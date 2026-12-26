@@ -35,7 +35,7 @@ interface Proc {
 }
 function run(cmd: string, args: string[], opts: { env?: NodeJS.ProcessEnv; onLine?: (l: string) => void } = {}): Promise<Proc> {
   return new Promise(resolve => {
-    const child = spawn(cmd, args, { cwd: REPO_ROOT, env: { ...process.env, ...opts.env }, shell: process.platform === 'win32', windowsHide: true })
+    const child = spawn(cmd, args, { cwd: REPO_ROOT, env: { ...process.env, ...opts.env }, shell: process.platform === 'win32' && /npm(\.cmd)?$/.test(cmd), windowsHide: true })
     let out = ''
     let buf = ''
     const onData = (d: Buffer) => {
@@ -390,6 +390,9 @@ async function main() {
     await check('standalone scan with --fail-on findings returns 1', async () => {
       const p = await tsx('src/cli/scan.ts', ['--config', goodCfg, '--fail-on', 'findings'], { env: goodEnv })
       assert.equal(p.code, 1, p.out.slice(-800))
+      const r = loadReport(reportPathFrom(p.out))
+      assert.equal(r.run.status, 'complete')
+      assert.ok(r.counts.POSSIBLE_RUNTIME_GAP + r.counts.ERROR_OBSERVED + r.counts.LIKELY_INERT > 0)
     })
     await check('reset failure mid-run stops with exit 2 and reports partial coverage', async () => {
       let sabotaged = false
@@ -398,7 +401,8 @@ async function main() {
         onLine: l => {
           if (!sabotaged && /attempt 1:/.test(l)) {
             sabotaged = true
-            writeFileSync(path.join(storeDir, 'db.json'), JSON.stringify({ fixture: 'not-the-seeded-fixture' }))
+            // wait until the next attempt's reset is done, so the following reset meets a foreign store
+            setTimeout(() => writeFileSync(path.join(storeDir, 'db.json'), JSON.stringify({ fixture: 'not-the-seeded-fixture' })), 1200)
           }
         },
       })

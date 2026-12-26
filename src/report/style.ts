@@ -119,6 +119,7 @@ dialog#lightbox form{display:flex;justify-content:flex-end}
   .kv div{grid-template-columns:1fr;gap:2px}
   .ev{grid-template-columns:72px minmax(0,1fr)}
   .ev-cat{display:none}
+  .ev-detail{grid-column:1/-1}
   .excl li{grid-template-columns:1fr}
   .json{margin-left:0}
   .summary{font-size:16px}
