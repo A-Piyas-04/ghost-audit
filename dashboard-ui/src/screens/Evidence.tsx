@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api } from '../api'
 import type { ScreenProps } from '../App'
-import { Badge, Card, CardTitle, Empty, Kv, cx } from '../components/ui'
+import { Ruler } from '../components/depth'
+import { Badge, Card, CardTitle, Empty, Kv, VERDICT_LABEL, VERDICT_TONE, cx } from '../components/ui'
 
 export function Evidence({ report, scanId, route }: ScreenProps) {
   const [attemptIdx, setAttemptIdx] = useState(0)
@@ -15,11 +16,11 @@ export function Evidence({ report, scanId, route }: ScreenProps) {
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Evidence</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Evidence</h1>
       <label className="flex flex-col gap-1 text-sm">
         <span className="text-muted">Control</span>
         <select
-          className="min-h-11 rounded-lg border border-divider bg-surface px-3"
+          className="min-h-11 rounded-lg border border-divider bg-surface px-3 focus:border-accent focus:outline-none"
           value={control.id}
           onChange={e => {
             setAttemptIdx(0)
@@ -34,9 +35,11 @@ export function Evidence({ report, scanId, route }: ScreenProps) {
           ))}
         </select>
       </label>
-      <Card>
-        <CardTitle action={<Badge tone="accent">{control.verdict}</Badge>}>{control.label}</CardTitle>
-        <p className="mb-3">{control.question}</p>
+      <Card key={control.id} className="swing-in">
+        <CardTitle hint={`${control.route}, ${control.role}`} action={<Badge tone={VERDICT_TONE[control.verdict] ?? 'accent'}>{VERDICT_LABEL[control.verdict] ?? control.verdict}</Badge>}>
+          {control.label}
+        </CardTitle>
+        <p className="mb-3 text-lg leading-snug font-medium text-balance">{control.question}</p>
         {findings.map(f => (
           <p key={f.id} className="text-sm">
             <span className="font-mono text-accent">{f.ruleId}</span> {f.explanation}
@@ -46,16 +49,16 @@ export function Evidence({ report, scanId, route }: ScreenProps) {
       </Card>
       {a && (
         <>
-          <div className="flex gap-2" role="tablist" aria-label="Attempts">
+          <div className="inline-flex w-max max-w-full gap-1 rounded-xl border border-divider bg-canvas p-1" role="tablist" aria-label="Attempts">
             {control.attempts.map((x, i) => (
-              <button key={x.index} role="tab" aria-selected={x === a} onClick={() => setAttemptIdx(i)} className={cx('min-h-11 rounded-lg border px-4 text-sm', x === a ? 'border-accent text-accent' : 'border-divider text-muted')}>
+              <button key={x.index} role="tab" aria-selected={x === a} onClick={() => setAttemptIdx(i)} className={cx('min-h-11 rounded-lg px-4 text-sm font-medium transition-colors', x === a ? 'bg-elevated text-ink shadow-[0_6px_16px_-8px_rgb(0_0_0/0.7)]' : 'text-muted hover:text-ink')}>
                 Attempt {x.index}
               </button>
             ))}
           </div>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="book grid grid-cols-1 gap-5 py-1 md:grid-cols-2" key={`${control.id}-${a.index}`}>
             {(['before', 'after'] as const).map(k => (
-              <figure key={k} className="min-w-0 overflow-hidden rounded-xl border border-divider bg-surface">
+              <figure key={k} className="min-w-0 overflow-hidden rounded-xl border border-divider bg-surface shadow-[0_30px_50px_-30px_rgb(0_0_0/0.85)]">
                 {a.shots[k] ? <img src={api.shot(scanId, a.shots[k]!)} alt={`${k === 'before' ? 'Before click' : 'After window'} screenshot`} className="block w-full" loading="lazy" /> : <div className="p-8 text-center text-sm text-muted">Unavailable</div>}
                 <figcaption className="border-t border-divider px-3 py-2 text-xs text-muted">{k === 'before' ? 'Before click' : 'After the observation window'}</figcaption>
               </figure>
@@ -91,7 +94,8 @@ export function Evidence({ report, scanId, route }: ScreenProps) {
             )}
           </Card>
           <Card>
-            <CardTitle>Timeline</CardTitle>
+            <CardTitle hint="Times are relative to the click. The shaded band is the observation window.">Timeline</CardTitle>
+            <Ruler attempt={a} windowMs={report.run.timing.windowMs} baselineMs={report.run.timing.baselineMs ?? 500} />
             <ol className="flex flex-col gap-1 text-xs" data-testid="timeline">
               {a.timeline.map((e, i) => (
                 <li key={i} className="grid grid-cols-[4.5rem_minmax(0,1fr)] gap-2 sm:grid-cols-[4.5rem_8rem_minmax(0,1fr)]">

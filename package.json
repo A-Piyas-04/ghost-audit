@@ -43,6 +43,10 @@
     "ts-morph": "29.1.1"
   },
   "devDependencies": {
+    "@fontsource-variable/bricolage-grotesque": "6.0.0",
+    "@fontsource-variable/geist": "6.0.0",
+    "@fontsource-variable/geist-mono": "6.0.0",
+    "@fontsource/atkinson-hyperlegible-next": "6.0.0",
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "22.20.8",
     "@types/pg": "8.23.1",

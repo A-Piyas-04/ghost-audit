@@ -20,7 +20,7 @@ export function Findings({ report, scanId }: ScreenProps) {
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
       <div className="flex flex-wrap items-baseline gap-2">
-        <h1 className="mr-auto text-2xl font-semibold">Findings</h1>
+        <h1 className="mr-auto text-2xl font-semibold tracking-tight">Findings</h1>
         <span className="font-mono text-xs text-muted">{scanId}</span>
       </div>
       {report.warnings.length > 0 && (
@@ -34,15 +34,15 @@ export function Findings({ report, scanId }: ScreenProps) {
         <label className="relative min-w-0 flex-1 basis-56">
           <span className="sr-only">Search findings</span>
           <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
-          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search control, route or file" className="min-h-11 w-full rounded-lg border border-divider bg-surface pr-3 pl-9 text-sm" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Search control, route or file" className="min-h-11 w-full rounded-lg border border-divider bg-surface pr-3 pl-9 text-sm transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_25%,transparent)] focus:outline-none" />
         </label>
-        <select aria-label="Rule" value={rule} onChange={e => setRule(e.target.value)} className="min-h-11 rounded-lg border border-divider bg-surface px-3 text-sm">
+        <select aria-label="Rule" value={rule} onChange={e => setRule(e.target.value)} className="min-h-11 rounded-lg border border-divider bg-surface px-3 text-sm transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_25%,transparent)] focus:outline-none">
           <option value="">All rules</option>
           {rules.map(r => (
             <option key={r}>{r}</option>
           ))}
         </select>
-        <select aria-label="Severity" value={sev} onChange={e => setSev(e.target.value)} className="min-h-11 rounded-lg border border-divider bg-surface px-3 text-sm">
+        <select aria-label="Severity" value={sev} onChange={e => setSev(e.target.value)} className="min-h-11 rounded-lg border border-divider bg-surface px-3 text-sm transition-[border-color,box-shadow] focus:border-accent focus:shadow-[0_0_0_3px_color-mix(in_srgb,var(--color-accent)_25%,transparent)] focus:outline-none">
           <option value="">All severities</option>
           {SEV.map(s => (
             <option key={s}>{s}</option>
@@ -63,8 +63,13 @@ export function Findings({ report, scanId }: ScreenProps) {
                   type="button"
                   onClick={() => setSelected(f.id)}
                   aria-pressed={current?.id === f.id}
-                  className={cx('w-full min-w-0 rounded-xl border bg-surface p-3 text-left hover:border-accent', current?.id === f.id ? 'border-accent' : 'border-divider', f.suppressed && 'opacity-70')}
+                  className={cx(
+                    'relative w-full min-w-0 overflow-hidden rounded-xl border bg-surface py-3 pr-3 pl-5 text-left transition-[transform,border-color,box-shadow,background-color] duration-200 ease-out-soft hover:-translate-y-0.5 hover:bg-elevated',
+                    current?.id === f.id ? 'border-accent/70 bg-elevated shadow-[0_16px_34px_-20px_var(--color-accent)]' : 'border-divider',
+                    f.suppressed && 'opacity-70',
+                  )}
                 >
+                  <span aria-hidden="true" className={cx('absolute inset-y-2 left-2 w-[3px] rounded-full', f.severity === 'high' || f.severity === 'critical' ? 'bg-error' : f.severity === 'medium' ? 'bg-warning' : 'bg-muted')} />
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-mono text-xs font-semibold text-accent">{f.ruleId}</span>
                     <Badge tone={f.severity}>{f.severity}</Badge>
@@ -81,7 +86,7 @@ export function Findings({ report, scanId }: ScreenProps) {
             ))}
           </ul>
           {current && (
-            <Card data-testid="finding-detail">
+            <Card data-testid="finding-detail" key={current.id} className="swing-in self-start lg:sticky lg:top-8">
               <CardTitle
                 action={
                   <a className="inline-flex min-h-11 items-center gap-1 text-sm text-accent hover:underline" href={`#/evidence?scan=${scanId}&control=${current.controlId}`}>
@@ -89,9 +94,14 @@ export function Findings({ report, scanId }: ScreenProps) {
                   </a>
                 }
               >
-                {current.ruleId} · {current.title}
+                <span className="font-mono text-accent">{current.ruleId}</span> {current.title}
               </CardTitle>
-              <p className="mb-4 text-base">{current.explanation}</p>
+              <div className="mb-4 flex flex-wrap gap-2">
+                <Badge tone={current.severity}>{current.severity}</Badge>
+                <Badge>confidence {current.confidence}</Badge>
+                <Badge>{current.assertion}</Badge>
+              </div>
+              <p className="mb-5 text-lg leading-snug font-medium text-balance">{current.explanation}</p>
               {current.related.length > 0 && <p className="mb-4 text-sm text-muted">Related on this control: {current.related.map(r => `${r.ruleId} ${r.title}`).join('; ')}</p>}
               <Kv
                 items={[

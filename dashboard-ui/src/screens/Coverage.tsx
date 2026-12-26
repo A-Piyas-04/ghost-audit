@@ -8,7 +8,27 @@ export function Coverage({ report }: ScreenProps) {
   for (const e of report.exclusions) byReason.set(e.reason, [...(byReason.get(e.reason) ?? []), e])
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Coverage</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Coverage</h1>
+      <Card>
+        <CardTitle hint="Each slab is a share of what was discovered. Anything that did not reach the last slab was not tested and is not evidence.">From discovered to tested</CardTitle>
+        <div className="slabs flex flex-col gap-6 pb-3">
+          {(
+            [
+              ['Discovered', c.discovered, 'bg-muted/60'],
+              ['Eligible to click', c.eligible, 'bg-accent/45'],
+              ['Tested', c.tested, 'bg-accent'],
+            ] as const
+          ).map(([label, n, color], i) => (
+            <div key={label} className="slab">
+              <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
+                <span className="text-muted">{label}</span>
+                <span className="font-semibold tabular-nums">{n}</span>
+              </div>
+              <div className={`slab-face ${color}`} style={{ width: `${c.discovered ? Math.max(3, (n / c.discovered) * 100) : 0}%`, animationDelay: `${i * 120}ms` }} />
+            </div>
+          ))}
+        </div>
+      </Card>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Tested / eligible" value={`${c.tested}/${c.eligible}`} hint={`${c.discovered} discovered`} />
         <Stat label="Attempts" value={c.attempts} />

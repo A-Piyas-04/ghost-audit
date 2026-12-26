@@ -1,6 +1,6 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BoardDb, Task } from '../lib/types'
+import { STATUS_LABEL, type BoardDb, type Task, type TaskStatus } from '../lib/types'
 import { PreferencesPanel } from './PreferencesPanel'
 import { PreviewCard } from './PreviewCard'
 import { TaskDrawer } from './TaskDrawer'
@@ -9,6 +9,7 @@ import { Toolbar } from './Toolbar'
 import { UpNextCard } from './UpNextCard'
 
 type PreviewMode = 'live' | 'snapshot'
+const PIER_ORDER: TaskStatus[] = ['done', 'review', 'in_progress', 'todo']
 
 export function TaskBoard({ initial }: { initial: BoardDb }) {
   const [ready, setReady] = useState(false)
@@ -33,6 +34,7 @@ export function TaskBoard({ initial }: { initial: BoardDb }) {
   }
 
   const focus = tasks.find(t => t.id === initial.focusTaskId) ?? tasks[0]
+  const byStatus = PIER_ORDER.map(s => ({ status: s, n: tasks.filter(t => t.status === s).length }))
   const closeDrawer = useCallback(() => setDrawerOpen(false), [])
 
   return (
@@ -43,6 +45,21 @@ export function TaskBoard({ initial }: { initial: BoardDb }) {
           <h1>{initial.project.name}</h1>
         </div>
         <span className="fixture-tag" title="Seeded local data; no real accounts">Controlled test fixture</span>
+        <div className="pier-wrap">
+          <div className="pier" aria-hidden="true">
+            {byStatus.filter(b => b.n > 0).map(b => (
+              <span key={b.status} className={`seg seg-${b.status}`} style={{ ['--n' as string]: b.n }} />
+            ))}
+          </div>
+          <ul className="pier-key" aria-label="Milestone tasks by status">
+            {byStatus.map(b => (
+              <li key={b.status}>
+                <i className={`seg-${b.status}`} aria-hidden="true" />
+                <b>{b.n}</b> {STATUS_LABEL[b.status]}
+              </li>
+            ))}
+          </ul>
+        </div>
       </header>
       <Toolbar tasks={tasks} />
       <div className="layout">

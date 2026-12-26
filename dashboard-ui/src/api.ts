@@ -61,7 +61,7 @@ export interface Attempt {
 }
 export interface ControlResult { id: string; route: string; role: string; label: string; verdict: string; question: string; path?: string[]; attempts: Attempt[]; source: { file?: string; line?: number; status: string } }
 export interface Report {
-  run: { runId: string; project: string; scanMode: string; isolation: string; status: string; partialReason: string | null; startedAt: string; durationMs: number; routes: string[]; origin: string; timing: { windowMs: number } }
+  run: { runId: string; project: string; scanMode: string; isolation: string; status: string; partialReason: string | null; startedAt: string; durationMs: number; routes: string[]; origin: string; timing: { windowMs: number; baselineMs: number } }
   coverage: { discovered: number; eligible: number; tested: number; attempts: number; skipped: number; inconclusive: number; sourceControls: number; sourceControlsNotSeen: number; unavailable?: number; bounded?: number }
   counts: Record<string, number>
   exclusions: { route: string; role: string; label: string; testId?: string; reason: string; detail: string }[]

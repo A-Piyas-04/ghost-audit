@@ -85,54 +85,74 @@ export function App() {
     }
   }, [route, scans, scanId, current, refreshScans])
 
+  const activeIdx = Math.max(0, NAV.findIndex(n => n.id === route.screen))
+  const hrefFor = (id: Screen) => `#/${id}${scanId && id !== 'settings' ? `?scan=${scanId}` : ''}`
+
   return (
     <div className="flex min-h-full flex-col lg:flex-row">
-      <aside className="hidden w-60 shrink-0 flex-col border-r border-divider bg-surface p-4 lg:flex" aria-label="Primary">
-        <div className="mb-6 flex items-center gap-2 px-2">
-          <GhostMark />
-          <span className="text-lg font-semibold">GhostAudit</span>
+      <aside className="hidden w-60 shrink-0 border-r border-divider bg-surface lg:block" aria-label="Primary">
+        <div className="sticky top-0 flex h-screen flex-col p-4">
+        <div className="mb-8 flex items-center gap-2.5 px-2 pt-1">
+          <GhostMark drift />
+          <span className="text-lg font-semibold tracking-tight">GhostAudit</span>
         </div>
-        <nav className="flex flex-col gap-1">
+        <nav className="relative flex flex-col gap-1">
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0 top-0 h-11 rounded-lg border border-accent/30 bg-accent/12 shadow-[0_10px_24px_-14px_var(--color-accent)] transition-transform duration-300 ease-out-soft"
+            style={{ transform: `translateY(${activeIdx * 48}px)` }}
+          />
           {NAV.map(n => (
             <a
               key={n.id}
-              href={`#/${n.id}${scanId && n.id !== 'settings' ? `?scan=${scanId}` : ''}`}
+              href={hrefFor(n.id)}
               aria-current={route.screen === n.id ? 'page' : undefined}
-              className={cx('flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm', route.screen === n.id ? 'bg-accent/15 text-accent' : 'text-muted hover:bg-elevated hover:text-ink')}
+              className={cx('relative flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm transition-colors', route.screen === n.id ? 'text-accent' : 'text-muted hover:text-ink')}
             >
               <n.icon className="h-4 w-4" aria-hidden="true" />
               {n.label}
             </a>
           ))}
         </nav>
-        <p className="mt-auto px-2 text-xs text-muted">Loopback only · session token required</p>
+        {current && (
+          <div className="mt-8 rounded-xl border border-divider bg-canvas/60 p-3 text-xs">
+            <p className="text-muted">Viewing run</p>
+            <p className="mt-1 truncate font-mono text-[11px]">{current.run.runId}</p>
+            <p className="mt-1 truncate text-muted">{current.run.project}</p>
+          </div>
+        )}
+        <p className="mt-auto px-2 text-xs leading-relaxed text-muted">Runs on 127.0.0.1 only. Each session needs its own token.</p>
+        </div>
       </aside>
 
-      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-divider bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-divider bg-surface/90 px-4 py-3 backdrop-blur lg:hidden">
         <GhostMark className="h-6 w-6" />
-        <span className="font-semibold">GhostAudit</span>
+        <span className="font-semibold tracking-tight">GhostAudit</span>
         <span className="ml-auto truncate text-xs text-muted">{NAV.find(n => n.id === route.screen)?.label}</span>
       </header>
 
-      <main className="min-w-0 flex-1 px-4 pt-4 pb-24 sm:px-6 lg:px-8 lg:pt-8 lg:pb-8" id="main">
+      <main className="min-w-0 flex-1 px-4 pt-4 pb-24 sm:px-6 lg:px-10 lg:pt-8 lg:pb-10" id="main">
         {error && (
           <div role="alert" className="mb-4 rounded-lg border border-error/40 bg-error/10 p-3 text-sm text-error">
             {error}
           </div>
         )}
-        {body}
+        <div key={route.screen} className="page-enter">
+          {body}
+        </div>
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-divider bg-surface lg:hidden" aria-label="Primary">
+      <nav className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-6 border-t border-divider bg-surface/95 backdrop-blur lg:hidden" aria-label="Primary">
         {NAV.map(n => (
           <a
             key={n.id}
-            href={`#/${n.id}${scanId && n.id !== 'settings' ? `?scan=${scanId}` : ''}`}
+            href={hrefFor(n.id)}
             aria-current={route.screen === n.id ? 'page' : undefined}
             aria-label={n.label}
-            className={cx('flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px]', route.screen === n.id ? 'text-accent' : 'text-muted')}
+            className={cx('relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] transition-colors', route.screen === n.id ? 'text-accent' : 'text-muted')}
           >
-            <n.icon className="h-5 w-5" aria-hidden="true" />
+            {route.screen === n.id && <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-b bg-accent shadow-[0_0_12px_var(--color-accent)]" />}
+            <n.icon className={cx('h-5 w-5 transition-transform duration-200', route.screen === n.id && '-translate-y-0.5')} aria-hidden="true" />
             <span className="max-w-full truncate px-0.5">{n.label}</span>
           </a>
         ))}

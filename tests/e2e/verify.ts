@@ -191,7 +191,7 @@ async function uiChecks(htmlPath: string) {
       assert.equal(j.schema, REPORT_SCHEMA)
     })
     await page.locator('.row', { hasText: 'Sync tasks' }).click()
-    await page.screenshot({ path: path.join(shotsDir, 'report-desktop-1440.png'), fullPage: true })
+    await page.screenshot({ path: path.join(shotsDir, 'report-desktop-1440.png'), fullPage: true, animations: 'disabled' })
     await check('ui: desktop has no horizontal overflow and no console errors', async () => {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
       assert.deepEqual(errors, [])
@@ -200,7 +200,7 @@ async function uiChecks(htmlPath: string) {
     const m = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
     m.on('pageerror', e => errors.push(e.message))
     await m.goto(pathToFileURL(htmlPath).href)
-    await m.screenshot({ path: path.join(shotsDir, 'report-mobile-390-list.png'), fullPage: true })
+    await m.screenshot({ path: path.join(shotsDir, 'report-mobile-390-list.png'), fullPage: true, animations: 'disabled' })
     await check('ui: mobile list → full-page detail → Back restores focus', async () => {
       assert.equal(await m.locator('.detail-pane').isVisible(), false)
       const row = m.locator('.row', { hasText: 'Save preferences' })
@@ -209,7 +209,7 @@ async function uiChecks(htmlPath: string) {
       await row.click()
       assert.ok(await m.locator('.detail:not([hidden]) .question').isVisible())
       assert.equal(await m.locator('.list-pane').isVisible(), false)
-      await m.screenshot({ path: path.join(shotsDir, 'report-mobile-390-detail.png'), fullPage: true })
+      await m.screenshot({ path: path.join(shotsDir, 'report-mobile-390-detail.png'), fullPage: true, animations: 'disabled' })
       assert.equal(await m.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'mobile detail overflow')
       await m.locator('.detail:not([hidden]) [data-back]').click()
       assert.ok(await m.locator('.list-pane').isVisible())

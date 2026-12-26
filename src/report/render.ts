@@ -42,6 +42,11 @@ const SENSOR_LABEL: Record<keyof SensorStatus, string> = {
   screenshots: 'Screenshots',
 }
 
+const GHOST_SVG = '<svg viewBox="0 0 32 32" aria-hidden="true" fill="none"><path d="M16 3c-6.1 0-10.5 4.6-10.5 10.7V27l3.5-2.4 3.5 2.4 3.5-2.4 3.5 2.4 3.5-2.4 3.5 2.4V13.7C26.5 7.6 22.1 3 16 3Z" fill="var(--accent)"/><circle cx="12" cy="14" r="2" fill="var(--canvas)"/><path d="M18.5 14h3" stroke="var(--canvas)" stroke-width="2" stroke-linecap="round"/></svg>'
+const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>'
+const ICON_DOWNLOAD = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>'
+const ICON_THEME = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>'
+
 const group = (v: Verdict) => (HEADLINE_VERDICTS.includes(v) ? 'findings' : v === 'REVIEW' || v === 'INCONCLUSIVE' ? 'review' : 'other')
 const plural = (n: number, w: string, p = w + 's') => `${n} ${n === 1 ? w : p}`
 
@@ -78,7 +83,7 @@ function reproText(r: ControlResult, report: ReportModel): string {
 
 function renderRow(r: ControlResult): string {
   const search = `${r.label} ${r.route} ${r.source.file ?? ''} ${r.locator.testId ?? ''}`.toLowerCase()
-  return `<li><a class="row" href="#${esc(r.id)}" data-id="${esc(r.id)}" data-group="${group(r.verdict)}" data-search="${esc(search)}">
+  return `<li><a class="row" href="#${esc(r.id)}" data-id="${esc(r.id)}" data-group="${group(r.verdict)}" data-v="${VERDICT_CLASS[r.verdict]}" data-search="${esc(search)}">
 <span class="row-top"><span class="row-label">${esc(r.label)}</span>${badge(r.verdict)}</span>
 <span class="row-path mono">${esc(r.route)} · ${esc(sourceRef(r))}</span></a></li>`
 }
@@ -110,7 +115,21 @@ function renderShot(rel: string | null, alt: string): string {
   return `<figure class="shot"><button type="button" class="shot-btn" data-full="${esc(rel)}" aria-label="Enlarge ${esc(alt)} screenshot"><img src="${esc(rel)}" alt="${esc(alt)} screenshot" loading="lazy"></button><figcaption>${esc(alt)}</figcaption></figure>`
 }
 
-function renderAttempt(a: AttemptRecord, r: ControlResult, active: boolean): string {
+function renderRuler(a: AttemptRecord, windowMs: number, baselineMs: number): string {
+  if (!a.timeline.length) return ''
+  const ts = a.timeline.map(e => e.t)
+  const min = Math.min(-baselineMs, ...ts)
+  const max = Math.max(windowMs, ...ts)
+  const span = Math.max(1, max - min)
+  const at = (t: number) => ((t - min) / span) * 100
+  const ticks = a.timeline
+    .map((e, i) => `<span class="tick c-${esc(e.category)}" style="left:${at(e.t).toFixed(2)}%;--i:${i}"></span>`)
+    .join('')
+  return `<div class="ruler" aria-hidden="true"><span class="win" style="left:${at(0).toFixed(2)}%;width:${(at(windowMs) - at(0)).toFixed(2)}%"></span>${ticks}
+<span class="lbl first" style="left:4px">${esc(min)} ms</span><span class="lbl" style="left:${at(0).toFixed(2)}%">click</span><span class="lbl last" style="left:calc(${at(windowMs).toFixed(2)}% - 4px)">window ends +${esc(windowMs)} ms</span></div>`
+}
+
+function renderAttempt(a: AttemptRecord, r: ControlResult, active: boolean, timing: { windowMs: number; baselineMs: number }): string {
   const flags = [
     a.complete ? 'complete' : 'incomplete',
     a.effect === true ? 'effect' : a.effect === false ? 'no effect' : 'effect unknown',
@@ -131,6 +150,7 @@ ${a.failures.length ? `<div class="callout callout-warn"><strong>Failures</stron
 <div class="shots">${renderShot(a.shots.before, 'Before click')}${renderShot(a.shots.after, 'After window')}</div>
 <h4>Observed events</h4>
 <p class="fine">Times are relative to the click. Baseline events happened before it; late events after the window and were not counted.</p>
+${renderRuler(a, timing.windowMs, timing.baselineMs)}
 ${tl}
 <h4>Snapshot differences</h4>
 <dl class="kv">
@@ -162,7 +182,7 @@ function renderDetail(r: ControlResult, report: ReportModel): string {
   const lastIdx = r.attempts.length ? r.attempts[r.attempts.length - 1].index : 0
   const sensors = r.attempts.length ? r.attempts[r.attempts.length - 1].sensors : report.run.sensors
   return `<article class="detail" id="d-${esc(r.id)}" data-id="${esc(r.id)}" hidden tabindex="-1" aria-labelledby="q-${esc(r.id)}">
-<button type="button" class="back" data-back>← All results</button>
+<button type="button" class="back" data-back>${ICON_BACK}All results</button>
 <p class="eyebrow">${badge(r.verdict)} <span class="mono">${esc(r.route)}</span> · ${esc(r.role)} “${esc(r.label)}”</p>
 <h2 class="question" id="q-${esc(r.id)}">${esc(r.question)}</h2>
 <p class="limitation"><strong>Limitation.</strong> ${esc(r.limitation)}</p>
@@ -182,7 +202,7 @@ function renderDetail(r: ControlResult, report: ReportModel): string {
 <section class="block"><h3>Attempts</h3>
 ${r.attempts.length ? `<div class="tabs" role="tablist" aria-label="Attempts">${r.attempts
     .map(a => `<button type="button" role="tab" class="tab" id="${esc(r.id)}-t${a.index}" aria-controls="${esc(r.id)}-a${a.index}" aria-selected="${a.index === lastIdx}" data-tab="${a.index}">Attempt ${a.index}</button>`)
-    .join('')}</div>${r.attempts.map(a => renderAttempt(a, r, a.index === lastIdx)).join('')}` : '<p class="muted">No attempts recorded.</p>'}
+    .join('')}</div>${r.attempts.map(a => renderAttempt(a, r, a.index === lastIdx, report.run.timing)).join('')}` : '<p class="muted">No attempts recorded.</p>'}
 </section>
 <section class="block"><h3>Reproduce</h3><ol class="repro">${r.repro.map(s => `<li>${esc(s)}</li>`).join('')}</ol></section>
 </article>`
@@ -191,7 +211,7 @@ ${r.attempts.length ? `<div class="tabs" role="tablist" aria-label="Attempts">${
 const SEV_CLASS: Record<string, string> = { critical: 'sev-critical', high: 'sev-high', medium: 'sev-medium', low: 'sev-low', info: 'sev-info' }
 
 function renderFinding(f: Finding): string {
-  return `<li class="finding${f.suppressed ? ' suppressed' : ''}" data-rule="${esc(f.ruleId)}" data-fingerprint="${esc(f.fingerprint)}">
+  return `<li class="finding${f.suppressed ? ' suppressed' : ''}" data-sev="${esc(f.severity)}" data-rule="${esc(f.ruleId)}" data-fingerprint="${esc(f.fingerprint)}">
 <div class="f-top"><span class="rule mono">${esc(f.ruleId)}</span><span class="sev ${SEV_CLASS[f.severity] ?? ''}">${esc(f.severity)}</span><span class="conf">confidence ${esc(f.confidence)}</span><span class="assert">${esc(f.assertion)}</span>${f.suppressed ? '<span class="sev sev-info">suppressed</span>' : ''}</div>
 <p class="f-title"><strong>${esc(f.title)}</strong> · <a href="#${esc(f.controlId)}" data-id="${esc(f.controlId)}">${esc(f.controlLabel)}</a> <span class="mono small muted">${esc(f.route)}${f.source ? ` · ${esc(f.source.file)}:${esc(f.source.line)}` : ''}</span></p>
 <p class="f-expl">${esc(f.explanation)}</p>
@@ -242,6 +262,35 @@ function renderExclusions(report: ReportModel): string {
     .join('')}</ul>`
 }
 
+const LEGEND: [string, string][] = [
+  ['v-error', 'Error observed'],
+  ['v-gap', 'Possible runtime gap'],
+  ['v-inert', 'Likely inert'],
+  ['v-review', 'Review'],
+  ['v-effect', 'Effect observed'],
+  ['v-inconclusive', 'Inconclusive'],
+]
+
+/** One block per tested control; height and colour follow the verdict. */
+function renderField(sorted: ControlResult[]): string {
+  if (!sorted.length) return ''
+  const cols = Math.min(7, Math.max(2, Math.ceil(Math.sqrt(sorted.length * 1.4))))
+  const present = new Set(sorted.map(r => VERDICT_CLASS[r.verdict]))
+  const scale = Math.min(1, 4.4 / cols).toFixed(3)
+  return `<div class="field" role="group" aria-label="Tested controls, raised by severity">
+<p class="focusline" id="focusline" aria-live="polite">${esc(plural(sorted.length, 'tested control'))}. Taller blocks need attention first.</p>
+<div class="field-view"><div class="field-stage" style="--s:${scale}"><div class="floor"></div><ul class="tiles" style="--cols:${cols}">${sorted
+    .map(
+      (r, i) =>
+        `<li><button type="button" class="tile ${VERDICT_CLASS[r.verdict]}" style="--i:${i}" data-id="${esc(r.id)}" data-label="${esc(r.label)}" data-verdict="${esc(VERDICT_LABEL[r.verdict])}" aria-label="${esc(r.label)}: ${esc(VERDICT_LABEL[r.verdict].toLowerCase())}"><span class="t-front"></span><span class="t-side"></span><span class="t-top"></span></button></li>`,
+    )
+    .join('')}</ul></div></div>
+<div class="field-caption"><ul class="legend">${LEGEND.filter(([k]) => present.has(k))
+    .map(([k, l]) => `<li class="${k}"><i></i>${esc(l)}</li>`)
+    .join('')}</ul></div>
+</div>`
+}
+
 export function renderReport(report: ReportModel): string {
   const results = [...report.results]
   const counts = { findings: 0, review: 0, all: results.length }
@@ -260,25 +309,29 @@ export function renderReport(report: ReportModel): string {
     ? `<div class="empty-state"><h2>No controls tested</h2><p>${esc(report.run.partialReason ?? 'No eligible controls were discovered.')}</p><p class="muted">${esc(plural(report.exclusions.length, 'control'))} skipped; reasons are listed below.</p></div>`
     : ''
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>GhostAudit · ${esc(report.run.project)} · ${esc(report.run.runId)}</title>
-<style>${REPORT_CSS}</style></head>
+<style>${REPORT_CSS}</style>
+<script>try{var t=localStorage.getItem('ghostaudit-report-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script></head>
 <body data-initial="${esc(initial)}" data-filter="${defaultFilter}">
 <a class="skip" href="#results">Skip to results</a>
 <header class="top"><div class="wrap">
-<div class="brandline"><span class="brand">GhostAudit</span><span class="project">${esc(report.run.project)}</span>
-<span class="fixture-badge" title="Scan mode and isolation level for this run">${esc(report.run.scanMode)} scan · isolation ${esc(report.run.isolation)}${report.run.scanMode === 'deep' ? ` · fixture ${esc(report.run.adapter)}` : ''}</span>
-<span class="muted small">${esc(fmtTime(report.run.startedAt))} · ${esc(Math.round(report.run.durationMs / 1000))} s · run ${esc(report.run.runId)}</span>
-<a class="btn json" href="report.json" download>Download JSON</a></div>
+<div class="brandline"><span class="brand">${GHOST_SVG}GhostAudit</span><span class="project">${esc(report.run.project)}</span>
+<span class="fixture-badge" title="Scan mode and isolation level for this run">${esc(report.run.scanMode)} scan, isolation ${esc(report.run.isolation)}${report.run.scanMode === 'deep' ? `, fixture ${esc(report.run.adapter)}` : ''}</span>
+<span class="tools"><button type="button" class="btn" id="theme-toggle">${ICON_THEME}<span>Light theme</span></button><a class="btn json" href="report.json" download>${ICON_DOWNLOAD}Download JSON</a></span></div>
+<div class="hero-copy">
+<p class="runmeta">Run ${esc(report.run.runId)}, started ${esc(fmtTime(report.run.startedAt))}, took ${esc(Math.round(report.run.durationMs / 1000))} s</p>
 <p class="summary">${esc(summarySentence(report))}${report.findings.length ? ` ${esc(plural(report.findings.filter(f => !f.suppressed).length, 'rule finding'))}.` : ''}</p>
 <dl class="stats">
 <div><dt>Tested / discovered</dt><dd>${esc(c.tested)} / ${esc(c.discovered)}</dd></div>
 <div><dt>Attempts</dt><dd>${esc(c.attempts)}</dd></div>
 <div><dt>Skipped</dt><dd>${esc(c.skipped)}</dd></div>
 <div><dt>Inconclusive</dt><dd>${esc(c.inconclusive)}</dd></div>
-<div><dt>Observation window</dt><dd>${esc(report.run.timing.windowMs)} ms</dd></div>
-</dl></div></header>
+<div><dt>Window</dt><dd>${esc(report.run.timing.windowMs)} ms</dd></div>
+</dl></div>
+${zero ? '' : renderField(sorted)}
+</div></header>
 <main class="wrap" id="results">
 ${partial ? `<div class="callout callout-warn persistent" role="alert"><strong>Partial run.</strong> ${esc(report.run.partialReason ?? 'The scan stopped early.')} Coverage below is incomplete; untested controls are not evidence of anything.</div>` : ''}
 ${report.warnings.length ? `<div class="callout callout-warn"><strong>Warnings</strong>${renderList(report.warnings)}</div>` : ''}

@@ -13,15 +13,17 @@
   --color-error: #f87171;
   --color-ink: #e7e9ee;
   --color-muted: #9aa1ad;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --color-ghost: #d9dce3;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, monospace;
+  --ease-out-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 /* Light theme swaps the same tokens. */
 html:not(.dark) {
-  --color-canvas: #f6f7f9;
+  --color-canvas: #f3f4f7;
   --color-surface: #ffffff;
-  --color-elevated: #f0f1f4;
+  --color-elevated: #eef0f4;
   --color-divider: #d9dce3;
   --color-accent: #6d4fd8;
   --color-success: #0f8a5f;
@@ -29,9 +31,419 @@ html:not(.dark) {
   --color-error: #c2373a;
   --color-ink: #161a20;
   --color-muted: #5a6270;
+  --color-ghost: #8c93a3;
 }
 
-html, body, #root { height: 100%; }
-body { background: var(--color-canvas); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01';
+}
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+/* ---------- depth language ---------- */
+.lift {
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 5%, transparent) inset,
+    0 24px 48px -30px rgb(0 0 0 / 0.85);
+}
+html:not(.dark) .lift {
+  box-shadow:
+    0 1px 0 white inset,
+    0 22px 40px -30px rgb(22 26 32 / 0.4);
+}
+
+/* every screen arrives by stepping forward out of the canvas */
+.page-enter {
+  animation: page-in 0.42s var(--ease-out-soft) both;
+}
+@keyframes page-in {
+  from {
+    transform: perspective(1400px) translate3d(0, 10px, -60px) rotateX(2deg);
+    opacity: 0;
+  }
+}
+
+/* pointer tilt: --rx/--ry are set from the pointer position */
+.tilt {
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform 0.35s var(--ease-out-soft);
+  transform-style: preserve-3d;
+  position: relative;
+}
+.tilt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), color-mix(in srgb, var(--color-accent) 16%, transparent), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.tilt:hover::after {
+  opacity: 1;
+}
+.tilt > .pop {
+  transform: translateZ(28px);
+}
+
+/* tactile buttons */
+.press {
+  transition:
+    transform 0.15s var(--ease-out-soft),
+    box-shadow 0.15s,
+    border-color 0.15s,
+    background-color 0.15s,
+    color 0.15s;
+  box-shadow:
+    0 1px 0 color-mix(in srgb, white 6%, transparent) inset,
+    0 3px 0 -1px color-mix(in srgb, var(--color-divider) 80%, black);
+}
+.press:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+.press:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* sidebar ghost: drifts slowly; the one ambient motion in the app */
+.ghost-drift {
+  animation: drift 6s ease-in-out infinite;
+  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--color-accent) 45%, transparent));
+}
+@keyframes drift {
+  50% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+}
+
+/* ---------- control field: one block per tested control ---------- */
+.field-view {
+  position: relative;
+  height: 270px;
+  perspective: 1400px;
+  perspective-origin: 50% 20%;
+  overflow: clip;
+}
+.field-stage {
+  --s: 1;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-style: preserve-3d;
+  transform: translate(-50%, -50%) scale(var(--s)) rotateX(58deg) rotateZ(-40deg);
+  transition: transform 0.6s var(--ease-out-soft);
+}
+.field-view:hover .field-stage {
+  transform: translate(-50%, -50%) scale(var(--s)) rotateX(52deg) rotateZ(-34deg);
+}
+.field-floor {
+  position: absolute;
+  inset: -70px;
+  border-radius: 24px;
+  transform: translateZ(-1px);
+  background:
+    linear-gradient(var(--color-divider) 1px, transparent 1px) 0 0 / 31px 31px,
+    linear-gradient(90deg, var(--color-divider) 1px, transparent 1px) 0 0 / 31px 31px;
+  opacity: 0.55;
+  mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
+.field-tiles {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 52px);
+  gap: 10px;
+  transform-style: preserve-3d;
+}
+.tile {
+  --h: 8px;
+  --base: 8px;
+  --c: var(--color-success);
+  position: relative;
+  display: block;
+  width: 52px;
+  height: 52px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+}
+.tile > span {
+  position: absolute;
+  display: block;
+  transition:
+    transform 0.35s var(--ease-out-soft),
+    height 0.35s var(--ease-out-soft),
+    width 0.35s var(--ease-out-soft),
+    box-shadow 0.35s;
+}
+.tile .t-top {
+  inset: 0;
+  border-radius: 6px;
+  background: var(--c);
+  transform: translateZ(var(--h));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  animation: rise 0.9s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i) * 60ms + 120ms);
+}
+.tile .t-front {
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--h);
+  transform-origin: bottom;
+  transform: rotateX(-90deg);
+  background: color-mix(in srgb, var(--c) 62%, black);
+  border-radius: 0 0 4px 4px;
+  animation: growh 0.9s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i) * 60ms + 120ms);
+}
+.tile .t-side {
+  right: 0;
+  top: 0;
+  height: 100%;
+  width: var(--h);
+  transform-origin: right;
+  transform: rotateY(90deg);
+  background: color-mix(in srgb, var(--c) 42%, black);
+  border-radius: 0 4px 4px 0;
+  animation: groww 0.9s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i) * 60ms + 120ms);
+}
+.tile:hover,
+.tile:focus-visible {
+  --h: calc(var(--base) + 16px);
+  outline: none;
+}
+.tile:focus-visible .t-top {
+  box-shadow:
+    0 0 0 3px var(--color-canvas),
+    0 0 0 5px var(--color-accent);
+}
+.tile.v-gap {
+  --c: var(--color-accent);
+  --base: 46px;
+  --h: 46px;
+}
+.tile.v-error {
+  --c: var(--color-error);
+  --base: 46px;
+  --h: 46px;
+}
+.tile.v-inert {
+  --c: var(--color-ghost);
+  --base: 38px;
+  --h: 38px;
+}
+.tile.v-review {
+  --c: var(--color-warning);
+  --base: 22px;
+  --h: 22px;
+}
+.tile.v-inconclusive {
+  --c: var(--color-muted);
+  --base: 3px;
+  --h: 3px;
+}
+.tile.v-inconclusive .t-top {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-muted);
+}
+@keyframes rise {
+  from {
+    transform: translateZ(0);
+  }
+}
+@keyframes growh {
+  from {
+    height: 0;
+  }
+}
+@keyframes groww {
+  from {
+    width: 0;
+  }
+}
+
+/* ---------- extruded bars (findings per run) ---------- */
+.bars {
+  perspective: 900px;
+  perspective-origin: 50% 0%;
+}
+.bar {
+  --h: 40px;
+  --c: var(--color-accent);
+  position: relative;
+  width: min(100%, 44px);
+  height: var(--h);
+  transform-style: preserve-3d;
+  transform: rotateX(-10deg) rotateY(-28deg);
+  transition: transform 0.4s var(--ease-out-soft);
+  animation: bar-up 0.8s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i) * 50ms);
+  transform-origin: bottom;
+}
+.bar > span {
+  position: absolute;
+  display: block;
+}
+.bar .b-front {
+  inset: 0;
+  background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 70%, black));
+  border-radius: 3px 3px 0 0;
+  transform: translateZ(9px);
+}
+.bar .b-side {
+  top: 0;
+  right: 0;
+  width: 18px;
+  height: 100%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 55%, black), color-mix(in srgb, var(--c) 35%, black));
+  transform-origin: right;
+  transform: translateZ(9px) rotateY(90deg);
+}
+.bar .b-top {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 18px;
+  background: color-mix(in srgb, var(--c) 100%, white 15%);
+  transform-origin: top;
+  transform: translateZ(9px) rotateX(90deg);
+}
+a:hover > .bar,
+a:focus-visible > .bar {
+  transform: rotateX(-10deg) rotateY(-28deg) translateY(-8px);
+}
+@keyframes bar-up {
+  from {
+    transform: rotateX(-10deg) rotateY(-28deg) scaleY(0);
+  }
+}
+
+/* ---------- coverage slabs ---------- */
+.slab-face {
+  position: relative;
+  height: 40px;
+  border-radius: 8px;
+  transform-style: preserve-3d;
+  transform: perspective(700px) rotateX(32deg);
+  transform-origin: center top;
+  animation: slab-in 0.9s var(--ease-out-soft) backwards;
+}
+@keyframes slab-in {
+  from {
+    width: 0;
+  }
+}
+.slab-face::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -12px;
+  height: 12px;
+  border-radius: 0 0 8px 8px;
+  background: inherit;
+  filter: brightness(0.55);
+  transform-origin: top;
+  transform: rotateX(-90deg);
+}
+
+/* ---------- evidence book ---------- */
+.book {
+  perspective: 2400px;
+}
+.book > figure {
+  transform-style: preserve-3d;
+  transition: transform 0.5s var(--ease-out-soft);
+}
+.book > figure:first-child {
+  transform: rotateY(7deg);
+  transform-origin: right center;
+}
+.book > figure:last-child {
+  transform: rotateY(-7deg);
+  transform-origin: left center;
+}
+.book:hover > figure,
+.book:focus-within > figure {
+  transform: none;
+}
+
+/* ---------- time ruler ---------- */
+.ruler-tick {
+  animation: tick 0.6s var(--ease-out-soft) backwards;
+  animation-delay: calc(var(--i) * 25ms);
+  transform-origin: bottom;
+}
+@keyframes tick {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/* live scan progress sheen */
+.sheen {
+  background-image: linear-gradient(100deg, transparent 30%, color-mix(in srgb, white 25%, transparent) 50%, transparent 70%);
+  background-size: 200% 100%;
+  animation: sheen 1.6s linear infinite;
+}
+@keyframes sheen {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* detail panes swing in when the selection changes */
+.swing-in {
+  animation: swing 0.4s var(--ease-out-soft) both;
+  transform-origin: left center;
+}
+@keyframes swing {
+  from {
+    transform: perspective(1200px) rotateY(-8deg) translateZ(-30px);
+    opacity: 0.3;
+  }
+}
+
+@media (max-width: 1023px) {
+  .tilt {
+    transform: none;
+  }
+}
+@media (max-width: 767px) {
+  .book > figure:first-child,
+  .book > figure:last-child {
+    transform: none;
+  }
+  .field-view {
+    height: 210px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+  .tilt {
+    transform: none !important;
+  }
+}

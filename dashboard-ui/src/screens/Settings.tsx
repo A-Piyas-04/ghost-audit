@@ -18,7 +18,7 @@ export function Settings() {
   }
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Settings</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <Card>
         <CardTitle>Appearance</CardTitle>
         <Button onClick={toggle} aria-label={`Switch to ${s.theme === 'dark' ? 'light' : 'dark'} theme`}>

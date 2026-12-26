@@ -1,10 +1,10 @@
 {
   "schema": "ghostaudit.report/2",
   "run": {
-    "runId": "20261226T202622Z-5419af",
+    "runId": "20261226T210605Z-447465",
     "project": "Harbor Clinic Portal (demo fixture, broken)",
-    "startedAt": "2026-12-26T20:26:22.957Z",
-    "durationMs": 37638,
+    "startedAt": "2026-12-26T21:06:05.241Z",
+    "durationMs": 32498,
     "status": "complete",
     "partialReason": null,
     "mode": "disposable-fixture",
@@ -56,7 +56,7 @@
     },
     "fingerprintVersion": "fp1",
     "git": {
-      "revision": "f8e65f34a7933052ae4ac3d989d54efdfc761fd5",
+      "revision": "ab327c8a7f6c11e952cb5d86feb0d69b7f9ac332",
       "branch": "main",
       "dirty": true
     },
@@ -202,8 +202,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:25.954Z",
-          "durationMs": 3008,
+          "startedAt": "2026-12-26T21:06:06.497Z",
+          "durationMs": 2932,
           "complete": true,
           "effect": false,
           "error": false,
@@ -216,7 +216,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 3
+            "ms": 2
           },
           "sensors": {
             "network": true,
@@ -241,14 +241,14 @@
           },
           "timeline": [
             {
-              "t": -425,
+              "t": -78,
               "phase": "baseline",
               "type": "request",
               "category": "noise",
               "detail": "GET /help?… (framework prefetch)"
             },
             {
-              "t": -372,
+              "t": -47,
               "phase": "baseline",
               "type": "request",
               "category": "noise",
@@ -265,12 +265,12 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/ea736a5f4b-1-before.png",
-            "after": "shots/ea736a5f4b-1-after.png"
+            "before": "shots/9729dab996-1-before.png",
+            "after": "shots/9729dab996-1-after.png"
           },
           "requests": [
             {
-              "t": -425,
+              "t": -78,
               "phase": "baseline",
               "method": "GET",
               "path": "/help?…",
@@ -281,7 +281,7 @@
               "equivalenceKey": "k1"
             },
             {
-              "t": -372,
+              "t": -47,
               "phase": "baseline",
               "method": "GET",
               "path": "/help?…",
@@ -306,8 +306,8 @@
         },
         {
           "index": 2,
-          "startedAt": "2026-12-26T20:26:28.963Z",
-          "durationMs": 2970,
+          "startedAt": "2026-12-26T21:06:09.430Z",
+          "durationMs": 2746,
           "complete": true,
           "effect": false,
           "error": false,
@@ -320,7 +320,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 4
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -354,8 +354,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/ea736a5f4b-2-before.png",
-            "after": "shots/ea736a5f4b-2-after.png"
+            "before": "shots/9729dab996-2-before.png",
+            "after": "shots/9729dab996-2-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -415,8 +415,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:31.936Z",
-          "durationMs": 3069,
+          "startedAt": "2026-12-26T21:06:12.178Z",
+          "durationMs": 2736,
           "complete": true,
           "effect": false,
           "error": false,
@@ -429,7 +429,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 4
+            "ms": 2
           },
           "sensors": {
             "network": true,
@@ -463,8 +463,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/33f4975775-1-before.png",
-            "after": "shots/33f4975775-1-after.png"
+            "before": "shots/9b7ad6bdca-1-before.png",
+            "after": "shots/9b7ad6bdca-1-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -481,8 +481,8 @@
         },
         {
           "index": 2,
-          "startedAt": "2026-12-26T20:26:35.006Z",
-          "durationMs": 3012,
+          "startedAt": "2026-12-26T21:06:14.914Z",
+          "durationMs": 2690,
           "complete": true,
           "effect": false,
           "error": false,
@@ -495,7 +495,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 4
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -529,8 +529,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/33f4975775-2-before.png",
-            "after": "shots/33f4975775-2-after.png"
+            "before": "shots/9b7ad6bdca-2-before.png",
+            "after": "shots/9b7ad6bdca-2-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -597,8 +597,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:38.019Z",
-          "durationMs": 3058,
+          "startedAt": "2026-12-26T21:06:17.605Z",
+          "durationMs": 2706,
           "complete": true,
           "effect": true,
           "error": false,
@@ -611,7 +611,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 4
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -636,7 +636,7 @@
           },
           "timeline": [
             {
-              "t": 71,
+              "t": 58,
               "phase": "window",
               "type": "download",
               "category": "effect",
@@ -653,8 +653,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/ac8c71e724-1-before.png",
-            "after": "shots/ac8c71e724-1-after.png"
+            "before": "shots/271df1e053-1-before.png",
+            "after": "shots/271df1e053-1-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -716,8 +716,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:41.078Z",
-          "durationMs": 3017,
+          "startedAt": "2026-12-26T21:06:20.312Z",
+          "durationMs": 2644,
           "complete": true,
           "effect": true,
           "error": false,
@@ -730,7 +730,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 7
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -755,37 +755,36 @@
           },
           "timeline": [
             {
-              "t": 86,
+              "t": 56,
               "phase": "window",
               "type": "navigation",
               "category": "info",
               "detail": "/help"
             },
             {
-              "t": 106,
+              "t": 65,
               "phase": "window",
               "type": "dom change",
               "category": "effect",
-              "detail": "removed: Harbor Clinic Portal · Tasks (fixture) | added: Harbor Clinic Portal · Tasks (fixture) | removed: P-7 · Patient intake betaHarbor Clinic PortalControlled test fixtureSync tasksE… (+1)"
+              "detail": "removed: Harbor Clinic Portal · Tasks (fixture) | added: Harbor Clinic Portal · Tasks (fixture) | removed: P-7 · Patient intake betaHarbor Clinic PortalControlled test fixture1 Done1 In … (+1)"
             }
           ],
           "diff": {
             "textAdded": [
-              "HELP",
               "Working with the task board",
               "Tasks are grouped by milestone. The Up next card shows the task the team agreed to finish first.",
               "This board runs against seeded fixture data on your machine. Nothing here reaches a real clinic system.",
               "Back to tasks"
             ],
             "textRemoved": [
-              "P-7 · PATIENT INTAKE BETA",
+              "P-7 · Patient intake beta",
               "Harbor Clinic Portal",
               "Controlled test fixture",
-              "Sync tasks",
-              "Export CSV",
-              "Download sample",
-              "6 tasks",
-              "Invite"
+              "1",
+              "Done",
+              "In review",
+              "2",
+              "In progress"
             ],
             "dialogsBefore": 0,
             "dialogsAfter": 0,
@@ -801,13 +800,13 @@
             ],
             "transient": [
               "Harbor Clinic Portal · Tasks (fixture)",
-              "HELP Working with the task board Tasks are grouped by milestone. The Up next ca…"
+              "Help Working with the task board Tasks are grouped by milestone. The Up next ca…"
             ]
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/4af0d2fe68-1-before.png",
-            "after": "shots/4af0d2fe68-1-after.png"
+            "before": "shots/ff4e7fd500-1-before.png",
+            "after": "shots/ff4e7fd500-1-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -839,7 +838,7 @@
         "method": "testid",
         "status": "MATCHED",
         "file": "components/UpNextCard.tsx",
-        "line": 33,
+        "line": 34,
         "candidates": 1,
         "note": "unique literal data-testid \"task-open\""
       },
@@ -849,13 +848,13 @@
         {
           "kind": "binding",
           "file": "components/UpNextCard.tsx",
-          "line": 33,
+          "line": 34,
           "text": "onClick={() => onOpen()}"
         },
         {
           "kind": "stop",
           "file": "components/UpNextCard.tsx",
-          "line": 33,
+          "line": 34,
           "text": "onOpen()",
           "note": "prop callback; not followed"
         }
@@ -875,8 +874,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:44.096Z",
-          "durationMs": 2931,
+          "startedAt": "2026-12-26T21:06:22.956Z",
+          "durationMs": 2708,
           "complete": true,
           "effect": true,
           "error": false,
@@ -889,7 +888,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 6
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -914,7 +913,7 @@
           },
           "timeline": [
             {
-              "t": 55,
+              "t": 48,
               "phase": "window",
               "type": "dom change",
               "category": "effect",
@@ -944,8 +943,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/3fa7356fe8-1-before.png",
-            "after": "shots/3fa7356fe8-1-after.png"
+            "before": "shots/2060965771-1-before.png",
+            "after": "shots/2060965771-1-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -977,7 +976,7 @@
         "method": "testid",
         "status": "MATCHED",
         "file": "components/UpNextCard.tsx",
-        "line": 36,
+        "line": 37,
         "candidates": 1,
         "note": "unique literal data-testid \"task-complete\""
       },
@@ -987,7 +986,7 @@
         {
           "kind": "binding",
           "file": "components/UpNextCard.tsx",
-          "line": 36,
+          "line": 37,
           "text": "onClick={markComplete}"
         },
         {
@@ -1027,8 +1026,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:47.028Z",
-          "durationMs": 3001,
+          "startedAt": "2026-12-26T21:06:25.664Z",
+          "durationMs": 2677,
           "complete": true,
           "effect": true,
           "error": false,
@@ -1041,7 +1040,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 6
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -1066,30 +1065,30 @@
           },
           "timeline": [
             {
-              "t": 78,
+              "t": 58,
               "phase": "window",
               "type": "http",
               "category": "activity",
               "detail": "PATCH /api/tasks/T-104 → 200"
             },
             {
-              "t": 82,
+              "t": 60,
               "phase": "window",
               "type": "dom change",
               "category": "effect",
-              "detail": "text: 2 | text: Done | text: Done (+1)"
+              "detail": "text: 2 | text: 1 | text: 2 (+3)"
             }
           ],
           "diff": {
             "textAdded": [
+              "Done",
               "2 of 6 done",
-              "T-104 Accessibility pass on the intake wizardhigh Mina T. Done 2027-01-14",
-              "Done"
+              "T-104 Accessibility pass on the intake wizardhigh Mina T. Done 2027-01-14"
             ],
             "textRemoved": [
+              "In progress",
               "1 of 6 done",
-              "T-104 Accessibility pass on the intake wizardhigh Mina T. In progress 2027-01-14",
-              "In progress"
+              "T-104 Accessibility pass on the intake wizardhigh Mina T. In progress 2027-01-14"
             ],
             "dialogsBefore": 0,
             "dialogsAfter": 0,
@@ -1113,12 +1112,12 @@
             }
           ],
           "shots": {
-            "before": "shots/8a1da4fed7-1-before.png",
-            "after": "shots/8a1da4fed7-1-after.png"
+            "before": "shots/c0ad852ee8-1-before.png",
+            "after": "shots/c0ad852ee8-1-after.png"
           },
           "requests": [
             {
-              "t": 34,
+              "t": 45,
               "phase": "window",
               "method": "PATCH",
               "path": "/api/tasks/T-104",
@@ -1192,8 +1191,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:50.030Z",
-          "durationMs": 3188,
+          "startedAt": "2026-12-26T21:06:28.342Z",
+          "durationMs": 2695,
           "complete": true,
           "effect": false,
           "error": false,
@@ -1206,7 +1205,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 10
+            "ms": 2
           },
           "sensors": {
             "network": true,
@@ -1240,8 +1239,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/0f8b59c92c-1-before.png",
-            "after": "shots/0f8b59c92c-1-after.png"
+            "before": "shots/5c30202246-1-before.png",
+            "after": "shots/5c30202246-1-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -1258,8 +1257,8 @@
         },
         {
           "index": 2,
-          "startedAt": "2026-12-26T20:26:53.219Z",
-          "durationMs": 3047,
+          "startedAt": "2026-12-26T21:06:31.037Z",
+          "durationMs": 2716,
           "complete": true,
           "effect": false,
           "error": false,
@@ -1272,7 +1271,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 5
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -1306,8 +1305,8 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/0f8b59c92c-2-before.png",
-            "after": "shots/0f8b59c92c-2-after.png"
+            "before": "shots/5c30202246-2-before.png",
+            "after": "shots/5c30202246-2-after.png"
           },
           "requests": [],
           "notifications": [],
@@ -1390,8 +1389,8 @@
       "attempts": [
         {
           "index": 1,
-          "startedAt": "2026-12-26T20:26:56.268Z",
-          "durationMs": 3002,
+          "startedAt": "2026-12-26T21:06:33.754Z",
+          "durationMs": 2680,
           "complete": true,
           "effect": true,
           "error": true,
@@ -1406,7 +1405,7 @@
             "seedDigest": "9467da276e6012aa",
             "observedDigest": "9467da276e6012aa",
             "verified": true,
-            "ms": 6
+            "ms": 1
           },
           "sensors": {
             "network": true,
@@ -1431,21 +1430,21 @@
           },
           "timeline": [
             {
-              "t": 75,
+              "t": 51,
               "phase": "window",
               "type": "http error",
               "category": "error",
               "detail": "POST /api/preferences → 500"
             },
             {
-              "t": 76,
+              "t": 52,
               "phase": "window",
               "type": "console error",
               "category": "error",
               "detail": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
             },
             {
-              "t": 77,
+              "t": 54,
               "phase": "window",
               "type": "dom change",
               "category": "effect",
@@ -1464,12 +1463,12 @@
           },
           "fieldDeltas": [],
           "shots": {
-            "before": "shots/8faab9b53c-1-before.png",
-            "after": "shots/8faab9b53c-1-after.png"
+            "before": "shots/c1125f0d7d-1-before.png",
+            "after": "shots/c1125f0d7d-1-after.png"
           },
           "requests": [
             {
-              "t": 46,
+              "t": 41,
               "phase": "window",
               "method": "POST",
               "path": "/api/preferences",
@@ -1482,7 +1481,7 @@
           ],
           "notifications": [
             {
-              "t": 77,
+              "t": 54,
               "text": "Preferences saved",
               "tone": "success",
               "source": "live-region"
@@ -1636,30 +1635,30 @@
           "controlId": "c-f19449eb549f",
           "attempt": 1,
           "kind": "notification",
-          "t": 77,
+          "t": 54,
           "note": "Preferences saved"
         },
         {
           "controlId": "c-f19449eb549f",
           "attempt": 1,
           "kind": "request",
-          "t": 46,
+          "t": 41,
           "note": "POST /api/preferences → 500"
         },
         {
           "controlId": "c-f19449eb549f",
           "attempt": 1,
           "kind": "request",
-          "t": 46,
+          "t": 41,
           "note": "POST /api/preferences → 500"
         }
       ],
-      "explanation": "“Preferences saved” appeared at +77 ms while POST /api/preferences returned 500 at +46 ms.",
+      "explanation": "“Preferences saved” appeared at +54 ms while POST /api/preferences returned 500 at +41 ms.",
       "related": [
         {
           "ruleId": "GA003",
           "title": "Failed operation",
-          "explanation": "POST /api/preferences returned 500 46 ms after the click (1 of 1 attempts)."
+          "explanation": "POST /api/preferences returned 500 41 ms after the click (1 of 1 attempts)."
         }
       ],
       "limitations": [
@@ -2116,13 +2115,13 @@
       "controlId": "c-f19449eb549f",
       "ruleId": "GA003",
       "outcome": "grouped",
-      "reason": "grouped under GA004: POST /api/preferences returned 500 46 ms after the click (1 of 1 attempts)."
+      "reason": "grouped under GA004: POST /api/preferences returned 500 41 ms after the click (1 of 1 attempts)."
     },
     {
       "controlId": "c-f19449eb549f",
       "ruleId": "GA004",
       "outcome": "fired",
-      "reason": "“Preferences saved” appeared at +77 ms while POST /api/preferences returned 500 at +46 ms."
+      "reason": "“Preferences saved” appeared at +54 ms while POST /api/preferences returned 500 at +41 ms."
     },
     {
       "controlId": "c-f19449eb549f",

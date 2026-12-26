@@ -4,7 +4,15 @@ All notable changes to this project. The format follows Keep a Changelog; versio
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+- HTML report redesigned around the GhostAudit palette (dark by default, light theme remembered per browser):
+  - a 3D "control field" in the header shows one block per tested control, raised and coloured by verdict; clicking a block opens it
+  - before/after screenshots open like a book
+  - a time ruler places each recorded event against the click and the observation window
+  - source chains are drawn as dashed wireframes, because they were read from code rather than observed
+- Dashboard uses the same control field on Overview, bundled Geist fonts, pointer-tilt stat cards, extruded bars for findings per run, a coverage funnel, a live-scan progress bar and depth transitions between screens.
+- Demo fixture (Harbor Clinic Portal) restyled with its own identity: Bricolage Grotesque and Atkinson Hyperlegible Next, a navy masthead with a 3D milestone bar, a card stack behind "Up next", a drawer that swings in and a toast that flips up. All decoration is CSS or static markup; controls, labels and test ids are unchanged, so scan results are the same.
+- All motion respects `prefers-reduced-motion`.
 
 ## [0.2.0] (prepared locally, not published)
 

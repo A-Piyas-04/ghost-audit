@@ -33,6 +33,39 @@ All were run after the last code change. Logs are in `.ghost/logs/`.
 
 `npm run audit:demo` and `audit:fixed` run inside verify ([1], [4]). Their latest runs are in `artifacts/latest-broken.txt` and `latest-fixed.txt`.
 
+### Front-end redesign (after the phase-2 gate)
+
+The HTML report, the dashboard and the demo fixture were restyled with depth, hover and transition effects. Scanner behaviour and test assertions are unchanged. Re-run afterwards (logs `ui-*.log`):
+
+| Command | Result |
+|---|---|
+| `npm run check` | exit 0, **101/101** |
+| `npm run build` | exit 0 |
+| `npm run dashboard:test` | exit 0, **7/7** |
+| `npm run verify` | exit 0, **33/33** in 446 s. The restyled demo gives the same verdicts and findings as before. |
+| `npm run pack:smoke` | exit 0, **15/15** |
+
+- **Report** (`src/report/style.ts`, `render.ts`, `client.ts`):
+  - a 3D control field in the header, with one block per control, raised by verdict severity; clicking a block selects it
+  - before/after screenshots open like a book
+  - a time ruler for events against the click and the observation window
+  - a dashed wireframe for the static source chain
+  - a dark/light theme toggle stored in `localStorage`
+  - a flat severity strip on mobile
+- **Dashboard** (`dashboard-ui/src/index.css`, `components/ui.tsx`, new `components/depth.tsx`, screens):
+  - bundled Geist fonts
+  - the same control field on Overview
+  - pointer-tilt stats, extruded trend bars and coverage slabs
+  - live progress, a sliding nav indicator and page transitions
+- **Demo** (`demo/app/globals.css`, `layout.tsx`, `TaskBoard.tsx`, `UpNextCard.tsx`):
+  - Bricolage Grotesque and Atkinson Hyperlegible Next fonts
+  - a navy masthead with an isometric milestone bar (static markup, `aria-hidden`, plus a text key)
+  - a card stack behind "Up next", a swinging drawer and a flipping toast
+  - no new controls, no hover-revealed text, no opacity animation on controls, and `Toolbar.tsx` left untouched (the "renamed" verify test edits it)
+- **Fonts** are dev dependencies (`@fontsource-variable/geist`, `geist-mono`, `bricolage-grotesque`, `@fontsource/atkinson-hyperlegible-next`), bundled locally, with no network fetch at runtime.
+- **Test screenshots** in `tests/e2e/verify.ts` and `tests/dashboard/ui.ts` now pass Playwright's `animations: 'disabled'`. Chromium restarts CSS animations during full-page capture, which left elements mid-animation in evidence images. This changes only how the screenshots are captured; no assertion changed.
+- All motion is disabled under `prefers-reduced-motion`.
+
 ### What verify covers now
 
 - Sections [1]–[8] (phase 1): demo verdict table, reverse order, `--fail-on`, the repaired fixture, a renamed control, the `/lab` sensor bench, infrastructure failures (exit 2), and the report UI in Chromium.
@@ -67,7 +100,7 @@ Details per section are in [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md).
   - `examples/taskpad/postgres/` (schema, seed, compose).
 - **Docs:**
   - `README.md`, `docs/` (architecture, config, rules, frameworks, adapters, ci, limitations, release-checklist, demo).
-  - `docs/sample-report/`: a copy of the broken-demo run `20261226T202622Z-5419af` from the final verify (deep; GA001, GA002, GA004).
+  - `docs/sample-report/`: a copy of the broken-demo run `20261226T210605Z-447465` from the post-redesign verify (deep; GA001, GA002, GA004).
   - `BENCHMARKS.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`.
   - `.github/ISSUE_TEMPLATE/`, `.github/pull_request_template.md`.
 - **Workflows:** `.github/workflows/ghostaudit.yml` (own CI plus a Postgres job), `ghostaudit-reusable.yml` (`workflow_call`), `ghostaudit-scheduled.yml` (manual dispatch only; the schedule is commented out).

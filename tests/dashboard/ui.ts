@@ -84,7 +84,7 @@ async function main() {
           await page.waitForTimeout(400)
           await page.waitForLoadState('networkidle')
           await noOverflow(page)
-          await page.screenshot({ path: path.join(OUT, `${width}-${screen}.png`), fullPage: true })
+          await page.screenshot({ path: path.join(OUT, `${width}-${screen}.png`), fullPage: true, animations: 'disabled' })
         }
         // Touch targets on the mobile nav.
         if (width === 390) {
@@ -115,7 +115,7 @@ async function main() {
       const img = page.locator('figure img').first()
       await img.waitFor()
       await page.waitForFunction(el => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0, await img.elementHandle())
-      await page.screenshot({ path: path.join(OUT, '1440-evidence-ga005.png'), fullPage: true })
+      await page.screenshot({ path: path.join(OUT, '1440-evidence-ga005.png'), fullPage: true, animations: 'disabled' })
       await ctx.close()
     })
 
@@ -126,7 +126,7 @@ async function main() {
       await page.goto(`${dash.origin}/#/settings`)
       await page.getByRole('button', { name: /Switch to light theme/ }).click()
       await page.waitForFunction(() => !document.documentElement.classList.contains('dark'))
-      await page.screenshot({ path: path.join(OUT, '768-settings-light.png'), fullPage: true })
+      await page.screenshot({ path: path.join(OUT, '768-settings-light.png'), fullPage: true, animations: 'disabled' })
       await page.reload()
       await page.waitForFunction(() => !document.documentElement.classList.contains('dark'))
       await page.getByRole('button', { name: /Switch to dark theme/ }).click()
@@ -140,7 +140,7 @@ async function main() {
       await page.goto(dash.url)
       await page.getByRole('button', { name: 'Run scan' }).click()
       await page.locator('[data-testid=live-log] li', { hasText: 'attempt 1' }).first().waitFor({ timeout: 60_000 })
-      await page.screenshot({ path: path.join(OUT, '1440-live-scan.png') })
+      await page.screenshot({ path: path.join(OUT, '1440-live-scan.png'), animations: 'disabled' })
       await page.getByRole('button', { name: 'Cancel scan' }).click()
       await page.getByText('partial: cancelled by user').waitFor({ timeout: 60_000 })
       const scans = dash.store.list()
