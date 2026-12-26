@@ -3,7 +3,7 @@
 import type { Comparison } from '../compare.ts'
 import { HEADLINE_VERDICTS, type ReportModel } from '../model.ts'
 
-const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').replace(/[<>]/g, c => (c === '<' ? '&lt;' : '&gt;'))
+const cell = (s: unknown) => String(s ?? '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ').replace(/[<>]/g, c => (c === '<' ? '&lt;' : '&gt;')).replace(/@/g, '@\u200b') // app text never @-mentions anyone
 
 export function renderMarkdown(report: ReportModel, comparison?: Comparison | null, opts: { reportLink?: string; maxRows?: number } = {}): string {
   const r = report.run

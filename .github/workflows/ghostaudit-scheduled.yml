@@ -1,0 +1,39 @@
+# Opt-in scheduled scan. Disabled by default: it runs only when started by hand
+# (workflow_dispatch). To schedule it, uncomment the `schedule` block after
+# reviewing what the scan touches; it never sends notifications or comments.
+name: ghostaudit-scheduled
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+jobs:
+  scheduled:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run setup -- --with-deps
+      - name: Deep scan of the demo fixture with a markdown summary
+        run: npm run audit:demo
+      - name: Summary
+        if: always()
+        run: |
+          latest=$(ls -td artifacts/*/ 2>/dev/null | head -1)
+          if [ -n "$latest" ]; then npx tsx src/cli/bin.ts report --from "$latest" --format md --out scheduled-summary && cat scheduled-summary/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostaudit-scheduled-report
+          path: artifacts/
+          if-no-files-found: warn
+          retention-days: 7

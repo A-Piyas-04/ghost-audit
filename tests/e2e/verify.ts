@@ -10,7 +10,9 @@ import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 import { createDisposableStore, prepareBuild, removeDisposableStore, REPO_ROOT, startFixtureServer } from '../../src/fixture/harness.ts'
 import { runDemoAudit } from '../../src/fixture/demoAudit.ts'
+import { runTaskpadAudit } from '../../src/fixture/taskpad.ts'
 import type { ControlResult, ReportModel, Verdict } from '../../src/model.ts'
+import { REPORT_SCHEMA } from '../../src/model.ts'
 
 const OUT = path.join(REPO_ROOT, 'verify-artifacts')
 const RUNS = path.join(OUT, 'runs')
@@ -186,7 +188,7 @@ async function uiChecks(htmlPath: string) {
       const href = await page.getByRole('link', { name: 'Download JSON' }).getAttribute('href')
       assert.equal(href, 'report.json')
       const j = JSON.parse(readFileSync(path.join(path.dirname(htmlPath), href!), 'utf8'))
-      assert.equal(j.schema, 'ghostaudit.report/1')
+      assert.equal(j.schema, REPORT_SCHEMA)
     })
     await page.locator('.row', { hasText: 'Sync tasks' }).click()
     await page.screenshot({ path: path.join(shotsDir, 'report-desktop-1440.png'), fullPage: true })
@@ -427,6 +429,157 @@ async function main() {
     } finally {
       blocker.close()
     }
+  })
+
+  // 9. v2 findings, CLI commands and regression gates (real reports from steps 1 and 4)
+  console.log('\n[9] findings, ghostaudit CLI and regression comparison')
+  const bin = (args: string[], opts?: Parameters<typeof run>[2]) => tsx('src/cli/bin.ts', args, opts)
+  const tmp = path.join(OUT, 'tmp-runs', 'cli')
+  mkdirSync(tmp, { recursive: true })
+  const brokenDir = path.join(RUNS, 'broken')
+  const fixedDir = path.join(RUNS, 'fixed')
+  await check('broken demo: findings GA001, GA002 and GA004 are separate from verdicts; repaired demo has none', () => {
+    assert.ok(broken && fixed)
+    const rules = Object.fromEntries(broken!.findings.map(f => [f.controlLabel, f.ruleId]))
+    assert.equal(rules['Export CSV'], 'GA001')
+    assert.equal(rules['Sync tasks'], 'GA002')
+    assert.equal(rules['Save preferences'], 'GA004')
+    for (const f of broken!.findings) assert.match(f.fingerprint, /^fp1:[0-9a-f]{20}$/)
+    assert.equal(fixed!.findings.length, 0)
+    assert.ok(broken!.ruleTrace.length >= broken!.results.length * 10)
+  })
+  await check('ghostaudit --version, help, and scan --mode static without a browser or config', async () => {
+    const v = await bin(['--version'])
+    assert.equal(v.code, 0)
+    assert.match(v.out.trim(), /^\d+\.\d+\.\d+$/)
+    const s = await bin(['scan', '--mode', 'static', '--source-root', 'demo', '--out', path.join(tmp, 'static'), '--json'])
+    assert.equal(s.code, 0, s.out.slice(-600))
+    const j = JSON.parse(s.out.trim().split(/\r?\n/).filter(l => l.startsWith('{')).pop()!)
+    assert.equal(j.scanMode, 'static')
+    assert.ok(j.advisories > 0, 'static advisories found')
+    const rep = JSON.parse(readFileSync(j.json, 'utf8'))
+    assert.equal(rep.results.length, 0)
+    assert.equal(rep.run.handshake.detail, 'not applicable (static mode)')
+  })
+  const baselineFile = path.join(tmp, 'baseline.json')
+  await check('baseline create, never replaced silently, then a repaired defect resolves', async () => {
+    const c = await bin(['baseline', 'create', '--from', brokenDir, '--out', baselineFile])
+    assert.equal(c.code, 0, c.out)
+    const again = await bin(['baseline', 'create', '--from', brokenDir, '--out', baselineFile])
+    assert.equal(again.code, 2)
+    assert.match(again.out, /never replaced silently/)
+    const cmp = await bin(['compare', baselineFile, fixedDir, '--format', 'json', '--fail-on', 'new-findings'])
+    assert.equal(cmp.code, 0, cmp.out.slice(-600))
+    const j = JSON.parse(cmp.out.slice(cmp.out.indexOf('{')))
+    assert.equal(j.counts.resolved, 3, JSON.stringify(j.counts))
+    assert.equal(j.counts.new, 0)
+  })
+  await check('a new defect breaks the gate: baseline from the repaired run, compare the broken run', async () => {
+    const fixedBase = path.join(tmp, 'baseline-fixed.json')
+    assert.equal((await bin(['baseline', 'create', '--from', fixedDir, '--out', fixedBase])).code, 0)
+    const cmp = await bin(['compare', fixedBase, brokenDir, '--fail-on', 'new-findings'])
+    assert.equal(cmp.code, 1, cmp.out.slice(-600))
+    assert.match(cmp.out, /\| 3 \| 0 \| 0 \| 0 \| 0 \|/)
+  })
+  await check('missing baseline and malformed baseline exit 2 before any scan starts', async () => {
+    const m = await bin(['scan', '--mode', 'static', '--source-root', 'demo', '--compare', path.join(tmp, 'missing.json')])
+    assert.equal(m.code, 2)
+    assert.match(m.out, /baseline not found/)
+    writeFileSync(path.join(tmp, 'bad.json'), '{"schema":"nope"}')
+    const b = await bin(['scan', '--mode', 'static', '--source-root', 'demo', '--compare', path.join(tmp, 'bad.json')])
+    assert.equal(b.code, 2)
+    assert.match(b.out, /unsupported baseline schema/)
+  })
+  await check('report exports html/md/sarif elsewhere and never rewrites report.json; v1 reports migrate in memory', async () => {
+    const before = readFileSync(path.join(brokenDir, 'report.json'), 'utf8')
+    const r = await bin(['report', '--from', brokenDir, '--format', 'html,md,sarif', '--out', path.join(tmp, 'export')])
+    assert.equal(r.code, 0, r.out)
+    for (const f of ['index.html', 'summary.md', 'report.sarif']) assert.ok(existsSync(path.join(tmp, 'export', f)), f)
+    assert.equal(readFileSync(path.join(brokenDir, 'report.json'), 'utf8'), before)
+    const sarif = JSON.parse(readFileSync(path.join(tmp, 'export', 'report.sarif'), 'utf8'))
+    assert.equal(sarif.version, '2.1.0')
+    assert.equal(sarif.runs[0].results.length, 3)
+    const v1 = await bin(['report', '--from', path.join(REPO_ROOT, 'tests', 'fixtures', 'report-v1.json'), '--format', 'md', '--out', path.join(tmp, 'v1')])
+    assert.equal(v1.code, 0, v1.out)
+    assert.match(v1.out, /migrated in memory/)
+    const inPlace = await bin(['report', '--from', brokenDir, '--out', brokenDir])
+    assert.equal(inPlace.code, 2)
+  })
+  await check('doctor reports node, chromium and config; exit 0 without failures', async () => {
+    const d = await bin(['doctor', '--config', 'ghost.config.json', '--json'])
+    assert.equal(d.code, 0, d.out)
+    const j = JSON.parse(d.out.slice(d.out.indexOf('{')))
+    assert.ok(j.checks.find((c: { name: string; ok: boolean }) => c.name === 'chromium')?.ok)
+    assert.ok(j.checks.find((c: { name: string; ok: boolean }) => c.name === 'config')?.ok)
+  })
+
+  // 10. Second app: browser mode (in-memory state, no reset) and deep mode (rules lab)
+  console.log('\n[10] Taskpad example: browser mode and deep-mode rule reproductions')
+  const quiet = () => {}
+  let tpBrowser: ReportModel | null = null
+  await check('browser mode: partial isolation, only allowed controls probed, findings with lowered confidence', async () => {
+    const o = await runTaskpadAudit({ mode: 'browser', outDir: path.join(OUT, 'tmp-runs', 'taskpad-browser'), log: quiet })
+    tpBrowser = o.report
+    const r = o.report
+    assert.equal(r.run.status, 'complete', r.run.partialReason ?? '')
+    assert.equal(r.run.scanMode, 'browser')
+    assert.equal(r.run.isolation, 'partial')
+    assert.equal(r.run.adapter, 'none')
+    assert.ok(r.results.every(x => x.attempts.every(a => a.reset === null)), 'no resets in browser mode')
+    assert.ok(r.exclusions.some(e => e.reason === 'not-allowed-without-reset' && e.label === 'Sync notes'))
+    const f = Object.fromEntries(r.findings.map(x => [x.controlLabel, x]))
+    assert.equal(f['Save preferences']?.ruleId, 'GA004')
+    assert.equal(f['Save preferences'].confidence, 'medium', 'state-dependent rule lowered in partial isolation')
+    assert.ok(f['Save preferences'].limitations.some(l => /not reset/.test(l)))
+    assert.equal(f['Open widget']?.ruleId, 'GA008')
+    const copy = r.results.find(x => x.label === 'Copy link')!
+    assert.equal(copy.attempts[0].clipboardWrites, 1)
+    assert.ok(!JSON.stringify(copy).includes('http://127.0.0.1:3520/'), 'clipboard content is not recorded')
+    keep(o.htmlPath, 'taskpad-browser')
+  })
+  let tpDeep: ReportModel | null = null
+  await check('deep mode: each runtime rule reproduces in a real browser; negatives stay quiet', async () => {
+    const o = await runTaskpadAudit({ mode: 'deep', outDir: path.join(OUT, 'tmp-runs', 'taskpad-deep'), log: quiet })
+    tpDeep = o.report
+    const r = o.report
+    assert.equal(r.run.status, 'complete', r.run.partialReason ?? '')
+    assert.equal(r.run.isolation, 'full')
+    assert.ok(r.results.every(x => x.attempts.every(a => a.reset?.verified)), 'every attempt reset and verified')
+    const rule = (label: string) => r.findings.find(x => x.controlLabel === label)?.ruleId ?? null
+    assert.equal(rule('Save preferences'), 'GA004') // HTTP 500 + success toast
+    assert.equal(rule('Mark reviewed'), 'GA003') // failed operation
+    assert.equal(rule('Pin first note'), 'GA005') // UI changed, store did not
+    assert.equal(rule('Generate report'), 'GA006') // spinner unresolved at deadline
+    assert.equal(rule('Give feedback'), 'GA007') // duplicate submission
+    assert.equal(rule('Open widget'), 'GA008') // runtime exception
+    assert.equal(rule('Go to settings'), 'GA009') // disallowed navigation
+    assert.equal(rule('Sync notes'), 'GA010') // 200 without the expected write
+    // negatives / ambiguous
+    assert.equal(rule('Star first note'), null, 'delayed durable write within settle interval')
+    assert.equal(rule('Save title'), null, 'legitimate no-op save')
+    assert.equal(rule('Store draft'), null, 'documented retry')
+    assert.equal(rule('Refresh feed'), null, 'unrelated background 500')
+    assert.equal(rule('Quick check'), null, 'spinner that resolves in time')
+    assert.equal(rule('Open details'), null, 'allowed navigation')
+    assert.equal(rule('Compact view'), null, 'local-only toggle')
+    assert.equal(rule('Export notes'), null, 'download')
+    const pref = r.findings.find(x => x.controlLabel === 'Save preferences')!
+    assert.deepEqual(pref.related.map(x => x.ruleId), ['GA003'], 'one primary finding per control')
+    keep(o.htmlPath, 'taskpad-deep')
+  })
+  await check('exploration (depth 2) and an approved form journey are replayed from a fresh load', () => {
+    assert.ok(tpDeep)
+    const dup = tpDeep!.results.find(x => x.label === 'Duplicate note')
+    assert.ok(dup, 'control behind the menu was explored')
+    assert.deepEqual(dup!.path, ['More actions'])
+    assert.equal(dup!.verdict, 'EFFECT_OBSERVED')
+    assert.ok(dup!.attempts[0].setup?.ok)
+    const journey = tpDeep!.results.find(x => x.label === 'form journey create-note')
+    assert.ok(journey)
+    assert.equal(journey!.verdict, 'EFFECT_OBSERVED')
+    assert.ok(journey!.attempts[0].fieldDeltas?.some(d => d.change === 'added'), 'the journey wrote a note')
+    assert.ok(tpDeep!.exclusions.some(e => e.reason === 'policy-submit' && e.label === 'Create note'), 'the bare submit stays excluded')
+    assert.ok(tpBrowser)
   })
 
   // 8. Report UI

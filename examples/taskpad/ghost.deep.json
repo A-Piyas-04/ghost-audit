@@ -1,0 +1,32 @@
+{
+  "project": "Taskpad (deep mode example)",
+  "projectId": "taskpad",
+  "scanMode": "deep",
+  "mode": "disposable-fixture",
+  "origin": "http://127.0.0.1:3521",
+  "routes": ["/", "/lab", "/lab/feed"],
+  "sourceRoot": ".",
+  "readySelector": "[data-audit-ready=true]",
+  "adapter": "fixture-json",
+  "fixtureJson": { "seedFile": "./seed.json", "storeDirEnv": "GHOST_FIXTURE_DIR", "identityKey": "fixture", "volatileKeys": [] },
+  "nonceEnv": "GHOST_AUDIT_NONCE",
+  "windowMs": 1800,
+  "repeatSilent": 1,
+  "loadingDeadlineMs": 1200,
+  "settleMs": 500,
+  "explore": { "depth": 2, "maxControlsPerRoute": 30, "budgetMs": 600000 },
+  "forms": [
+    { "id": "create-note", "route": "/", "steps": [{ "fill": { "testId": "note-title", "value": "Written by a form journey" } }], "submit": { "testId": "note-create" } }
+  ],
+  "expectations": [
+    { "id": "pin-persists", "control": { "testId": "lab-pin" }, "persist": [{ "path": "notes[n1].pinned", "ui": "[data-testid=lab-pin]" }] },
+    { "id": "star-persists", "control": { "testId": "lab-star" }, "persist": [{ "path": "notes[n1].starred", "ui": "[data-testid=lab-star]" }], "settleMs": 900 },
+    { "id": "title-persists", "control": { "testId": "lab-save-title" }, "persist": [{ "path": "meta.title", "ui": "[data-testid=lab-title-value]" }] },
+    { "id": "sync-writes", "control": { "testId": "lab-sync" }, "expectWrite": [{ "path": "meta.syncedAt" }] },
+    { "id": "settings-nav", "control": { "testId": "lab-settings" }, "navigation": { "allowed": ["/settings"] } },
+    { "id": "details-nav", "control": { "testId": "lab-details" }, "navigation": { "allowed": ["/lab/details"] } },
+    { "id": "compact-local", "control": { "testId": "compact-toggle" }, "localOnly": true }
+  ],
+  "outDir": "../../artifacts/taskpad-deep",
+  "formats": ["json", "html", "md", "sarif"]
+}

@@ -28,6 +28,8 @@ Commands
   compare <base> <head>             Compare a baseline or report with a newer report
   report --from <run|report.json> [--format html,md,sarif] [--out dir]
   dashboard [--port 0] [--data dir] Start the local dashboard (loopback only)
+  pr-comment --from <run> [--compare baseline.json] [--out file]   Render a PR comment (dry run, never posts)
+  notify --from <run> [--config file] [--compare baseline.json] [--send]   Slack/Discord summary (dry run unless --send)
   help | version
 
 Scan options
@@ -351,6 +353,38 @@ async function cmdDoctor(args: Args): Promise<number> {
   return checks.some(c => c.ok === false) ? 2 : 0
 }
 
+function maybeCompare(args: Args, report: ReportModel): Comparison | null {
+  return args.get('compare') ? compare(readBaselineFile(args.get('compare')!), report, { base: path.basename(args.get('compare')!), head: report.run.runId }) : null
+}
+
+async function cmdPrComment(args: Args): Promise<number> {
+  const from = args.get('from')
+  if (!from) throw new InfraError('usage: ghostaudit pr-comment --from <run|report.json> [--compare baseline.json] [--out file]')
+  const report = loadReport(from)
+  const { renderPrComment } = await import('../automation/prComment.ts')
+  const body = renderPrComment(report, maybeCompare(args, report), { reportUrl: args.get('report-url') })
+  if (args.get('out')) {
+    atomicWrite(path.resolve(args.get('out')!), body)
+    err(`[pr-comment] dry run: wrote ${path.resolve(args.get('out')!)}; GhostAudit never posts comments itself`)
+  } else process.stdout.write(body)
+  return 0
+}
+
+async function cmdNotify(args: Args): Promise<number> {
+  const from = args.get('from')
+  if (!from) throw new InfraError('usage: ghostaudit notify --from <run|report.json> [--config file] [--compare baseline.json] [--send]')
+  const report = loadReport(from)
+  const config = resolveConfig(args)
+  const comparison = maybeCompare(args, report)
+  const policy = policyFrom(args, config)
+  const gate = evaluatePolicy(report, policy, comparison)
+  const { notify } = await import('../automation/notify.ts')
+  const results = await notify({ config: config.notifications, report, comparison, gateFailed: gate.exitCode !== 0, send: args.has('send') })
+  if (args.has('json')) out(JSON.stringify(results))
+  else for (const r of results) out(`[notify] ${r.channel}: ${r.status} (${r.detail})${r.payload ? '\n' + JSON.stringify(r.payload, null, 2) : ''}`)
+  return results.some(r => r.status === 'failed') ? 2 : 0
+}
+
 async function cmdDashboard(args: Args): Promise<number> {
   const { startDashboard } = await import('../dashboard/server.ts')
   const port = args.get('port') ? Number(args.get('port')) : 0
@@ -396,6 +430,10 @@ export async function main(argv: string[]): Promise<number> {
       return cmdReport(args)
     case 'dashboard':
       return cmdDashboard(args)
+    case 'pr-comment':
+      return cmdPrComment(args)
+    case 'notify':
+      return cmdNotify(args)
     default:
       err(`unknown command "${cmd}"\n`)
       err(HELP)

@@ -436,6 +436,7 @@ export async function scan(opts: ScanOptions): Promise<ScanOutcome> {
         return list.slice(0, config.maxControls)
       }
       let eligible = capEligible(candidates)
+      report.coverage.eligible = eligible.length
       const probeEnv = { browser, config, adapter, shotsDir, log }
       const probed = new Set<string>()
       let n = 0
@@ -540,6 +541,7 @@ export async function scan(opts: ScanOptions): Promise<ScanOutcome> {
                 continue
               }
               eligible = [...eligible, nc]
+              report.coverage.eligible = eligible.length
               byId.set(nc.id, nc)
               candidates.push(nc)
               const r = await probe(nc, n + 1)

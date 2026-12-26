@@ -1,11 +1,21 @@
 {
   "name": "ghostaudit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Finds clicks with no observable effect in a controlled local Next.js fixture",
+  "description": "Finds clicks with no observable effect in local web apps: static analysis, opted-in browser probes and verified-reset deep scans",
   "type": "module",
+  "bin": {
+    "ghostaudit": "dist/ghostaudit.mjs"
+  },
+  "files": [
+    "dist/",
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "docs/"
+  ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22.5"
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
@@ -15,21 +25,29 @@
     "fixture:start": "tsx src/cli/fixture-start.ts",
     "render": "tsx src/cli/render.ts",
     "check": "tsc -p tsconfig.json --noEmit && node --import tsx --test tests/*.test.mjs tests/*.test.ts",
-    "verify": "tsx tests/e2e/verify.ts"
+    "verify": "tsx tests/e2e/verify.ts",
+    "audit:taskpad": "tsx src/cli/audit-taskpad.ts",
+    "ghostaudit": "tsx src/cli/bin.ts",
+    "build": "node scripts/build.mjs",
+    "dashboard:build": "vite build --config dashboard-ui/vite.config.ts",
+    "dashboard:dev": "tsx src/cli/bin.ts dashboard --config ghost.config.json",
+    "pack:smoke": "node scripts/pack-smoke.mjs"
   },
   "dependencies": {
-    "next": "16.5.3",
     "playwright": "1.66.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1",
-    "ts-morph": "29.1.1",
-    "tsx": "4.23.16"
+    "ts-morph": "29.1.1"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
+    "ajv": "8.21.0",
+    "esbuild": "0.28.2",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
   "optionalDependencies": {

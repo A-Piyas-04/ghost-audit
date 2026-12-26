@@ -1,0 +1,10 @@
+{
+  "notes": [
+    { "id": "n1", "title": "Plan the week", "pinned": false, "starred": false },
+    { "id": "n2", "title": "Call the dentist", "pinned": false, "starred": false }
+  ],
+  "meta": [
+    { "key": "theme", "value": "light" },
+    { "key": "title", "value": "Inbox" }
+  ]
+}

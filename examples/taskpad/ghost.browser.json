@@ -1,0 +1,29 @@
+{
+  "project": "Taskpad (browser mode example)",
+  "projectId": "taskpad",
+  "scanMode": "browser",
+  "mode": "disposable-fixture",
+  "origin": "http://127.0.0.1:3520",
+  "routes": ["/", "/lab"],
+  "sourceRoot": ".",
+  "readySelector": "[data-audit-ready=true]",
+  "interactions": {
+    "allow": [
+      "[data-testid=compact-toggle]",
+      "[data-testid=copy-link]",
+      "[data-testid=export-notes]",
+      "[data-testid=lab-save-prefs]",
+      "[data-testid=lab-review]",
+      "[data-testid=lab-report]",
+      "[data-testid=lab-quick]",
+      "[data-testid=lab-widget]",
+      "[data-testid=lab-settings]",
+      "nav a"
+    ]
+  },
+  "explore": { "depth": 1 },
+  "windowMs": 1800,
+  "repeatSilent": 1,
+  "outDir": "../../artifacts/taskpad-browser",
+  "formats": ["json", "html", "md", "sarif"]
+}

@@ -1,0 +1,35 @@
+{
+  "project": "Taskpad (postgres deep mode example)",
+  "projectId": "taskpad-pg",
+  "scanMode": "deep",
+  "mode": "disposable-fixture",
+  "origin": "http://127.0.0.1:3522",
+  "routes": ["/lab"],
+  "sourceRoot": ".",
+  "readySelector": "[data-audit-ready=true]",
+  "adapter": "postgres",
+  "postgres": {
+    "host": "127.0.0.1",
+    "port": 5432,
+    "portEnv": "PGPORT",
+    "database": "taskpad",
+    "user": "ghostaudit",
+    "passwordEnv": "PGPASSWORD",
+    "schema": "taskpad",
+    "identity": "ghostaudit-taskpad",
+    "seedFile": "./postgres/seed.json",
+    "tables": [{ "name": "notes", "key": "id" }, { "name": "meta", "key": "key" }]
+  },
+  "nonceEnv": "GHOST_AUDIT_NONCE",
+  "windowMs": 1800,
+  "repeatSilent": 1,
+  "settleMs": 500,
+  "explore": { "depth": 1 },
+  "expectations": [
+    { "id": "pin-persists", "control": { "testId": "lab-pin" }, "persist": [{ "path": "notes[n1].pinned", "ui": "[data-testid=lab-pin]" }] },
+    { "id": "star-persists", "control": { "testId": "lab-star" }, "persist": [{ "path": "notes[n1].starred", "ui": "[data-testid=lab-star]" }], "settleMs": 900 },
+    { "id": "sync-writes", "control": { "testId": "lab-sync" }, "expectWrite": [{ "path": "meta[syncedAt].value" }] }
+  ],
+  "outDir": "../../artifacts/taskpad-postgres",
+  "formats": ["json", "html", "md"]
+}

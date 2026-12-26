@@ -1,0 +1,702 @@
+{
+  "schema": "ghostaudit.report/1",
+  "run": {
+    "runId": "20261226T192350Z-3dfc3e",
+    "project": "Harbor Clinic Portal (demo fixture, broken)",
+    "startedAt": "2026-12-26T19:23:50.792Z",
+    "durationMs": 31241,
+    "status": "complete",
+    "partialReason": null,
+    "mode": "disposable-fixture",
+    "adapter": "fixture-json",
+    "origin": "http://127.0.0.1:3417",
+    "routes": [
+      "/tasks"
+    ],
+    "analyzerVersion": "0.1.0",
+    "timing": {
+      "windowMs": 1800,
+      "baselineMs": 500,
+      "actionTimeoutMs": 3000,
+      "attemptCapMs": 21800,
+      "repeatSilent": 1
+    },
+    "order": "discovery",
+    "sensors": {
+      "network": true,
+      "console": true,
+      "pageErrors": true,
+      "dialogs": true,
+      "downloads": true,
+      "popups": true,
+      "dom": true,
+      "storage": true,
+      "screenshots": true
+    },
+    "handshake": {
+      "ok": true,
+      "fixture": "ghostaudit-demo-board",
+      "detail": "nonce, mode and storage matched"
+    }
+  },
+  "coverage": {
+    "discovered": 10,
+    "eligible": 8,
+    "tested": 4,
+    "attempts": 6,
+    "skipped": 2,
+    "inconclusive": 0,
+    "sourceControls": 20,
+    "sourceControlsNotSeen": 3
+  },
+  "counts": {
+    "LIKELY_INERT": 1,
+    "POSSIBLE_RUNTIME_GAP": 1,
+    "ERROR_OBSERVED": 1,
+    "EFFECT_OBSERVED": 1,
+    "REVIEW": 0,
+    "INCONCLUSIVE": 0
+  },
+  "exclusions": [
+    {
+      "route": "/tasks",
+      "role": "button",
+      "label": "Invite",
+      "testId": "toolbar-invite",
+      "reason": "disabled",
+      "detail": "control is disabled"
+    },
+    {
+      "route": "/tasks",
+      "role": "button",
+      "label": "Delete task",
+      "testId": "task-delete",
+      "reason": "policy-destructive",
+      "detail": "label matches the destructive safety rule"
+    }
+  ],
+  "results": [
+    {
+      "id": "c-e75c54ed68f1",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Export CSV",
+      "locator": {
+        "strategy": "testid",
+        "testId": "toolbar-export",
+        "role": "button",
+        "name": "Export CSV"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 36,
+        "candidates": 1,
+        "note": "unique literal data-testid \"toolbar-export\""
+      },
+      "kind": "NO_HANDLER",
+      "kindReason": "No click binding, native link, form submission, label or toggle default applies.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/Toolbar.tsx",
+          "line": 36,
+          "text": "<button type=\"button\" className=\"btn\" data-testid=\"toolbar-export\">",
+          "note": "no onClick binding"
+        }
+      ],
+      "verdict": "LIKELY_INERT",
+      "question": "No click handler is bound in source. Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms.",
+      "rationale": [],
+      "limitation": "A listener attached outside the analyzed JSX (for example via addEventListener) would not be seen statically.",
+      "repro": [
+        "Start the fixture with a freshly reset seed (npm run audit:demo does this).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-export\"] (button “Export CSV”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the fixture store."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T19:23:57.451Z",
+          "durationMs": 2588,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 1
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": null,
+            "after": null
+          }
+        },
+        {
+          "index": 2,
+          "startedAt": "2026-12-26T19:24:00.040Z",
+          "durationMs": 2592,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 2
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": null,
+            "after": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-ac4ebc9b8fdd",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Sync tasks",
+      "locator": {
+        "strategy": "testid",
+        "testId": "toolbar-sync",
+        "role": "button",
+        "name": "Sync tasks"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 33,
+        "candidates": 1,
+        "note": "unique literal data-testid \"toolbar-sync\""
+      },
+      "kind": "REACHES_SINK",
+      "kindReason": "Reachable fetch request syntax at components/Toolbar.tsx:15. A guard at line 13 may return before it runs.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/Toolbar.tsx",
+          "line": 33,
+          "text": "onClick={syncTasks}"
+        },
+        {
+          "kind": "function",
+          "file": "components/Toolbar.tsx",
+          "line": 12,
+          "text": "syncTasks()"
+        },
+        {
+          "kind": "guard",
+          "file": "components/Toolbar.tsx",
+          "line": 13,
+          "text": "if (!integration.enabled) return",
+          "note": "early return; may prevent the rest of the handler"
+        },
+        {
+          "kind": "setter",
+          "file": "components/Toolbar.tsx",
+          "line": 14,
+          "text": "setSyncState('Syncing…')",
+          "note": "React state setter"
+        },
+        {
+          "kind": "sink",
+          "file": "components/Toolbar.tsx",
+          "line": 15,
+          "text": "fetch('/api/sync', { method: 'POST' })",
+          "note": "fetch request"
+        },
+        {
+          "kind": "setter",
+          "file": "components/Toolbar.tsx",
+          "line": 17,
+          "text": "setSyncState(`Synced ${body.synced} tasks`)",
+          "note": "React state setter"
+        }
+      ],
+      "verdict": "POSSIBLE_RUNTIME_GAP",
+      "question": "The handler references fetch. Neither click sent a request or changed the visible page.",
+      "rationale": [
+        "A guard (if (!integration.enabled) return) at components/Toolbar.tsx:13 can return before the fetch request. Whether it did is inferred from the quiet windows, not observed directly.",
+        "Neither click sent a request, navigated, opened a dialog, downloaded a file, changed the visible page or changed stored data within 1800 ms."
+      ],
+      "limitation": "Static reachability is syntax only; the observed silence could also be an effect slower than the window or one outside the sensors.",
+      "repro": [
+        "Start the fixture with a freshly reset seed (npm run audit:demo does this).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-sync\"] (button “Sync tasks”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the fixture store."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T19:23:51.877Z",
+          "durationMs": 2926,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 1
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": -39,
+              "phase": "baseline",
+              "type": "request",
+              "category": "noise",
+              "detail": "GET /help?… (framework prefetch)"
+            },
+            {
+              "t": -14,
+              "phase": "baseline",
+              "type": "request",
+              "category": "noise",
+              "detail": "GET /help?… (framework prefetch)"
+            },
+            {
+              "t": -3,
+              "phase": "baseline",
+              "type": "request",
+              "category": "noise",
+              "detail": "GET /_next/static/chunks/2-ue40fbvxqhl.js (static asset)"
+            }
+          ],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": null,
+            "after": null
+          }
+        },
+        {
+          "index": 2,
+          "startedAt": "2026-12-26T19:23:54.804Z",
+          "durationMs": 2646,
+          "complete": true,
+          "effect": false,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "no request, navigation, dialog, download, visible change or stored change in the window"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 1
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": null,
+            "after": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-f19449eb549f",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Save preferences",
+      "locator": {
+        "strategy": "testid",
+        "testId": "prefs-save",
+        "role": "button",
+        "name": "Save preferences"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/PreferencesPanel.tsx",
+        "line": 34,
+        "candidates": 1,
+        "note": "unique literal data-testid \"prefs-save\""
+      },
+      "kind": "REACHES_SINK",
+      "kindReason": "Reachable fetch request syntax at components/PreferencesPanel.tsx:9.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 34,
+          "text": "onClick={savePreferences}"
+        },
+        {
+          "kind": "function",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 8,
+          "text": "savePreferences()"
+        },
+        {
+          "kind": "sink",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 9,
+          "text": "fetch('/api/preferences', { method: 'POST', headers: { 'content-type': 'application/json'…",
+          "note": "fetch request"
+        },
+        {
+          "kind": "stop",
+          "file": "components/PreferencesPanel.tsx",
+          "line": 14,
+          "text": "onNotice('Preferences saved')",
+          "note": "prop callback; not followed"
+        }
+      ],
+      "verdict": "ERROR_OBSERVED",
+      "question": "POST /api/preferences → 500 while the page showed “Preferences saved”.",
+      "rationale": [
+        "2 error events observed inside the window across 1 attempt.",
+        "The visible page changed, so a user may believe the action succeeded.",
+        "No stored field changed."
+      ],
+      "limitation": "Errors are attributed by time window; a concurrent background failure would look the same.",
+      "repro": [
+        "Start the fixture with a freshly reset seed (npm run audit:demo does this).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"prefs-save\"] (button “Save preferences”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the fixture store."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T19:24:18.184Z",
+          "durationMs": 2599,
+          "complete": true,
+          "effect": true,
+          "error": true,
+          "ambiguous": false,
+          "reasons": [
+            "error: http error POST /api/preferences → 500",
+            "error: console error Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+            "observed: page content changed, visible text changed"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 1
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 1,
+            "failedRequests": 1,
+            "pageErrors": 0,
+            "consoleErrors": 1,
+            "domChanges": 1,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": 41,
+              "phase": "window",
+              "type": "http error",
+              "category": "error",
+              "detail": "POST /api/preferences → 500"
+            },
+            {
+              "t": 41,
+              "phase": "window",
+              "type": "console error",
+              "category": "error",
+              "detail": "Failed to load resource: the server responded with a status of 500 (Internal Server Error)"
+            },
+            {
+              "t": 42,
+              "phase": "window",
+              "type": "dom change",
+              "category": "effect",
+              "detail": "added: Preferences saved"
+            }
+          ],
+          "diff": {
+            "textAdded": [
+              "Preferences saved"
+            ],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": null,
+            "after": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "c-b9b96cd6c97a",
+      "route": "/tasks",
+      "role": "button",
+      "label": "Download sample",
+      "locator": {
+        "strategy": "testid",
+        "testId": "toolbar-sample",
+        "role": "button",
+        "name": "Download sample"
+      },
+      "source": {
+        "method": "testid",
+        "status": "MATCHED",
+        "file": "components/Toolbar.tsx",
+        "line": 39,
+        "candidates": 1,
+        "note": "unique literal data-testid \"toolbar-sample\""
+      },
+      "kind": "UNRESOLVED",
+      "kindReason": "Cannot follow: unknown call URL.createObjectURL(); unknown call document.createElement(); assignment to a.href.",
+      "chain": [
+        {
+          "kind": "binding",
+          "file": "components/Toolbar.tsx",
+          "line": 39,
+          "text": "onClick={downloadSample}"
+        },
+        {
+          "kind": "function",
+          "file": "components/Toolbar.tsx",
+          "line": 20,
+          "text": "downloadSample()"
+        }
+      ],
+      "verdict": "EFFECT_OBSERVED",
+      "question": "The click produced an observable effect: download started.",
+      "rationale": [
+        "An observed effect does not prove the business outcome is correct."
+      ],
+      "limitation": "Only effects inside the observation window and visible to the sensors are considered.",
+      "repro": [
+        "Start the fixture with a freshly reset seed (npm run audit:demo does this).",
+        "Open /tasks in a new browser context and wait for [data-audit-ready=true].",
+        "Click [data-testid=\"toolbar-sample\"] (button “Download sample”) once.",
+        "Watch for 1800 ms: network panel, URL, dialogs, downloads, visible text and the fixture store."
+      ],
+      "attempts": [
+        {
+          "index": 1,
+          "startedAt": "2026-12-26T19:24:02.632Z",
+          "durationMs": 2603,
+          "complete": true,
+          "effect": true,
+          "error": false,
+          "ambiguous": false,
+          "reasons": [
+            "observed: download started"
+          ],
+          "failures": [],
+          "reset": {
+            "seedDigest": "9467da276e6012aa",
+            "observedDigest": "9467da276e6012aa",
+            "verified": true,
+            "ms": 1
+          },
+          "sensors": {
+            "network": true,
+            "console": true,
+            "pageErrors": true,
+            "dialogs": true,
+            "downloads": true,
+            "popups": true,
+            "dom": true,
+            "storage": true,
+            "screenshots": true
+          },
+          "urlBefore": "/tasks",
+          "urlAfter": "/tasks",
+          "counts": {
+            "requests": 0,
+            "failedRequests": 0,
+            "pageErrors": 0,
+            "consoleErrors": 0,
+            "domChanges": 0,
+            "fieldDeltas": 0
+          },
+          "timeline": [
+            {
+              "t": 32,
+              "phase": "window",
+              "type": "download",
+              "category": "effect",
+              "detail": "task-import-sample.csv"
+            }
+          ],
+          "diff": {
+            "textAdded": [],
+            "textRemoved": [],
+            "dialogsBefore": 0,
+            "dialogsAfter": 0,
+            "stateChanges": [],
+            "transient": []
+          },
+          "fieldDeltas": [],
+          "shots": {
+            "before": null,
+            "after": null
+          }
+        }
+      ]
+    }
+  ],
+  "notes": [
+    "3 JSX controls in the scanned routes' source were not visible on first load (for example inside closed drawers). They were not tested and are not findings.",
+    "Effects later than the observation window, clipboard-only effects, background jobs and multi-step flows are not observed."
+  ]
+}

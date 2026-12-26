@@ -1,0 +1,16 @@
+# Optional: a disposable Postgres for the Taskpad deep-mode example.
+# UNVERIFIED in the GhostAudit handoff environment (Docker daemon not running);
+# CI uses an equivalent service container. Binds to loopback only.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: ghostaudit
+      POSTGRES_PASSWORD: ghostaudit
+      POSTGRES_DB: taskpad
+    ports:
+      - '127.0.0.1:5432:5432'
+    volumes:
+      - ./schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    tmpfs:
+      - /var/lib/postgresql/data

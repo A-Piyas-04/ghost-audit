@@ -10,7 +10,7 @@ permissions:
 jobs:
   check-and-verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -31,7 +31,24 @@ jobs:
       - name: End-to-end regression suite (expected seeded findings do not fail it)
         run: npm run verify
 
-      # Reports come from the synthetic, seeded fixture only, so they are safe to upload.
+      - name: Build CLI and dashboard
+        run: npm run build
+
+      - name: Dashboard UI tests (390 / 768 / 1440 px)
+        run: npm run dashboard:test
+
+      - name: Pack smoke test (real tarball in a fresh consumer project)
+        run: npm run pack:smoke
+
+      - name: Step summary from the broken fixture run
+        if: always()
+        run: |
+          if [ -f verify-artifacts/runs/broken/report.json ]; then
+            node dist/ghostaudit.mjs report --from verify-artifacts/runs/broken --format md --out verify-artifacts/summary-md
+            cat verify-artifacts/summary-md/summary.md >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Reports come from the synthetic, seeded fixtures only, so they are safe to upload.
       - name: Upload fixture reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -39,5 +56,45 @@ jobs:
           name: ghostaudit-fixture-reports
           path: |
             verify-artifacts/
+            dashboard-artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+  postgres-adapter:
+    # Deep mode against a disposable Postgres (service container on the runner).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ghostaudit
+          POSTGRES_PASSWORD: ghostaudit
+          POSTGRES_DB: taskpad
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ghostaudit" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run setup -- --with-deps
+      - name: Postgres deep scan of the Taskpad example
+        env:
+          GHOSTAUDIT_PG_EXTERNAL: '1'
+          PGHOST: 127.0.0.1
+          PGPORT: '5432'
+          PGUSER: ghostaudit
+          PGPASSWORD: ghostaudit
+          PGDATABASE: taskpad
+        run: npm run verify:postgres
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostaudit-postgres-report
+          path: verify-artifacts/postgres/
           if-no-files-found: warn
           retention-days: 14

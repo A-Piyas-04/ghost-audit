@@ -37,6 +37,11 @@ function reqRef(controlId: string, attempt: number, r: RequestRecord): EvidenceR
   return { controlId, attempt, kind: 'request', t: r.t, note: `${r.method} ${r.path} → ${r.status ?? r.outcome}` }
 }
 
+/** Server responses can depend on state left by earlier probes when nothing was reset. */
+function stateDependent(ctx: RuleContext, c: Confidence): Confidence {
+  return ctx.isolation === 'full' ? c : lower(c)
+}
+
 const notApplicable = (reason: string): RuleOutcome => ({ status: 'not-applicable', reason })
 const skipped = (reason: string): RuleOutcome => ({ status: 'skipped', reason })
 
@@ -140,12 +145,12 @@ export const RULES: Rule[] = [
         signal: {
           ruleId: 'GA003',
           severity: 'high',
-          confidence: hit.length === atts.length ? 'high' : 'medium',
+          confidence: stateDependent(ctx, hit.length === atts.length ? 'high' : 'medium'),
           assertion: 'observed',
           title: 'Failed operation',
           explanation: `${first.method} ${first.path} returned ${first.status ?? first.outcome} ${Math.max(0, first.t)} ms after the click (${hit.length} of ${atts.length} attempts).`,
           evidence: hit.flatMap(p => p.failures.map(f => reqRef(ctx.result.id, p.a.index, f))),
-          limitations: ['Attribution is by time window and request origin; a concurrent failure from another source would look the same.'],
+          limitations: ['Attribution is by time window and request origin; a concurrent failure from another source would look the same.', ...isolationNote(ctx)],
         },
       }
     },
@@ -178,7 +183,7 @@ export const RULES: Rule[] = [
           signal: {
             ruleId: 'GA004',
             severity: 'high',
-            confidence: 'high',
+            confidence: stateDependent(ctx, 'high'),
             assertion: 'observed',
             title: 'Apparent false success',
             explanation: `“${n.text}” appeared at +${n.t} ms while ${f.method} ${f.path} returned ${f.status ?? f.outcome} at +${f.t} ms.`,
@@ -186,7 +191,7 @@ export const RULES: Rule[] = [
               { controlId: ctx.result.id, attempt: a.index, kind: 'notification', t: n.t, note: n.text },
               reqRef(ctx.result.id, a.index, f),
             ],
-            limitations: ['Success wording is classified with a configurable pattern list; unusual phrasing may be missed.'],
+            limitations: ['Success wording is classified with a configurable pattern list; unusual phrasing may be missed.', ...isolationNote(ctx)],
           },
         }
       }
@@ -351,7 +356,14 @@ export const RULES: Rule[] = [
       if (!exp) return notApplicable('no navigation expectation; undeclared navigation is an observed effect')
       const atts = complete(ctx)
       if (!atts.length) return skipped('no complete attempt')
-      const path = (u: string | null) => (u ? u.split(/[?#]/)[0] : null)
+      const path = (u: string | null): string | null => {
+        if (!u) return null
+        try {
+          return new URL(u, 'http://ghostaudit.invalid').pathname
+        } catch {
+          return u.split(/[?#]/)[0]
+        }
+      }
       const bad = atts.filter(a => path(a.urlAfter) !== path(a.urlBefore) && !exp.navigation!.allowed.some(p => (p.endsWith('/*') ? (path(a.urlAfter) ?? '').startsWith(p.slice(0, -2)) : p === path(a.urlAfter))))
       if (!bad.length) return notApplicable('navigation stayed within declared destinations')
       return {

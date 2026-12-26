@@ -6,6 +6,7 @@
 // fixture opt-in and a reset adapter default to deep; everything else to static.
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+import { parseNotifyConfig, type NotifyConfig } from './automation/notify.ts'
 import { InfraError } from './errors.ts'
 import { parseExpectations, type Expectation } from './expectations.ts'
 import { slug } from './fingerprint.ts'
@@ -85,7 +86,7 @@ export interface GhostConfig {
   settleMs: number
   successPatterns: string[]
   failurePatterns: string[]
-  notifications: unknown
+  notifications: NotifyConfig
   baseDir: string
 }
 
@@ -346,11 +347,11 @@ export function parseConfig(raw: unknown, baseDir: string, opts: ParseOptions = 
     policy: { failOn, minSeverity, minConfidence, maxFindings },
     formats,
     suppressions: parseSuppressions(c.suppressions, baseDir),
-    loadingDeadlineMs: num(c.loadingDeadlineMs, windowMs, 100, 15000, 'loadingDeadlineMs'),
+    loadingDeadlineMs: num(c.loadingDeadlineMs, Math.min(1000, windowMs - 100), 100, 15000, 'loadingDeadlineMs'),
     settleMs: num(c.settleMs, 400, 0, 10000, 'settleMs'),
     successPatterns: strList(c.successPatterns, 'successPatterns'),
     failurePatterns: strList(c.failurePatterns, 'failurePatterns'),
-    notifications: c.notifications,
+    notifications: parseNotifyConfig(c.notifications),
     baseDir,
   }
 }

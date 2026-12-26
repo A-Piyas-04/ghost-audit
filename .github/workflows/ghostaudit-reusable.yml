@@ -1,0 +1,89 @@
+# Reusable workflow for projects that adopt GhostAudit. It only runs when another
+# workflow calls it (on: workflow_call); it never triggers on its own.
+#
+#   jobs:
+#     ghostaudit:
+#       uses: <owner>/<repo>/.github/workflows/ghostaudit-reusable.yml@<ref>
+#       with:
+#         config: ghost.config.json
+#         baseline: .ghostaudit/baseline.json
+#         fail-on: new-findings
+#         ghostaudit-package: ./vendor/ghostaudit-0.2.0.tgz   # until a registry release exists
+name: ghostaudit-reusable
+
+on:
+  workflow_call:
+    inputs:
+      config:
+        type: string
+        default: ghost.config.json
+      mode:
+        description: static | browser | deep (empty = from config)
+        type: string
+        default: ''
+      baseline:
+        description: Baseline file to compare against (empty = no comparison)
+        type: string
+        default: ''
+      fail-on:
+        type: string
+        default: none
+      ghostaudit-package:
+        description: npm install spec for GhostAudit (tarball path, git URL or registry name)
+        type: string
+        required: true
+      start-command:
+        description: Optional command that starts the opted-in local app in the background (browser/deep)
+        type: string
+        default: ''
+      upload-sarif:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: if [ -f package-lock.json ]; then npm ci; fi
+      - name: Install GhostAudit
+        run: npm install --no-save --no-audit --no-fund "${{ inputs.ghostaudit-package }}"
+      - name: Install Chromium (browser/deep only)
+        if: inputs.mode != 'static'
+        run: npx playwright install --with-deps chromium
+      - name: Start the app
+        if: inputs.start-command != ''
+        run: ${{ inputs.start-command }} &
+      - name: Doctor
+        run: npx ghostaudit doctor --config "${{ inputs.config }}"
+      - name: Scan
+        id: scan
+        run: |
+          args=(scan --config "${{ inputs.config }}" --format json,html,md,sarif --fail-on "${{ inputs.fail-on }}" --out ghostaudit-reports)
+          if [ -n "${{ inputs.mode }}" ]; then args+=(--mode "${{ inputs.mode }}"); fi
+          if [ -n "${{ inputs.baseline }}" ]; then args+=(--compare "${{ inputs.baseline }}"); fi
+          npx ghostaudit "${args[@]}"
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ghostaudit-reports
+          path: ghostaudit-reports/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Upload SARIF
+        if: always() && inputs.upload-sarif
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: ghostaudit-reports

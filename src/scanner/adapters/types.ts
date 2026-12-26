@@ -25,7 +25,7 @@ export function requireCapabilities(adapter: StorageAdapter, needed: (keyof Adap
   if (missing.length) throw new CapabilityError(`${purpose} requires adapter capabilities [${missing.join(', ')}] that ${adapter.name} does not provide`)
 }
 
-/** Reads `a.b[id].c` from a snapshot; arrays of objects are addressed by their `id`. */
+/** Reads `a.b[id].c` from a snapshot; arrays of objects are addressed by their `id` (or `key`) field. */
 export function getPath(root: Json, p: string): { found: boolean; value: Json | undefined } {
   const parts = p.match(/[^.[\]]+|\[[^\]]*\]/g) ?? []
   let cur: Json | undefined = root
@@ -34,7 +34,7 @@ export function getPath(root: Json, p: string): { found: boolean; value: Json | 
     if (raw.startsWith('[')) {
       const id = raw.slice(1, -1)
       if (!Array.isArray(cur)) return { found: false, value: undefined }
-      const byId: Json | undefined = cur.find(x => x && typeof x === 'object' && !Array.isArray(x) && String((x as { id?: Json }).id) === id)
+      const byId: Json | undefined = cur.find(x => x && typeof x === 'object' && !Array.isArray(x) && String((x as { id?: Json; key?: Json }).id ?? (x as { key?: Json }).key) === id)
       cur = byId ?? (/^\d+$/.test(id) ? cur[Number(id)] : undefined)
     } else {
       if (typeof cur !== 'object' || Array.isArray(cur)) return { found: false, value: undefined }

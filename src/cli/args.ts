@@ -4,7 +4,7 @@ export interface Args {
   has(name: string): boolean
 }
 /** Flags that never take a value, so "--json a b" keeps a and b positional. */
-export const BOOLEAN_FLAGS = new Set(['json', 'replace', 'force', 'reverse-order', 'no-step-summary', 'no-open', 'help', 'dry-run', 'verbose'])
+export const BOOLEAN_FLAGS = new Set(['json', 'replace', 'force', 'reverse-order', 'no-step-summary', 'no-open', 'help', 'dry-run', 'verbose', 'send'])
 
 export function parseArgs(argv: string[]): Args {
   const flags = new Map<string, string | true>()

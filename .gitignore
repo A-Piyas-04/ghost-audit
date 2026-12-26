@@ -33,3 +33,8 @@ desktop.ini
 .vscode/*
 !.vscode/extensions.json
 .idea/
+
+# Build output and local dashboard data
+dist/
+.ghostaudit/
+ghostaudit-reports/

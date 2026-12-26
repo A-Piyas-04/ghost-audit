@@ -1,0 +1,9 @@
+{
+  "fixture": "ghostaudit-taskpad",
+  "notes": [
+    { "id": "n1", "title": "Plan the week", "pinned": false, "starred": false },
+    { "id": "n2", "title": "Call the dentist", "pinned": false, "starred": false }
+  ],
+  "meta": { "title": "Inbox", "syncedAt": null },
+  "prefs": { "theme": "light" }
+}
